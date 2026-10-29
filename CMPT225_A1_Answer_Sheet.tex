@@ -1,0 +1,543 @@
+% =====================================================================
+%  CMPT 225 -- Assignment 1 -- Answer Sheet (model solutions)
+%  Handout: a1_cmpt225_v2-2.pdf (81 marks; Parts B, F, H, I removed)
+%
+%  Overleaf: upload this single file and compile with pdfLaTeX
+%  (the default). No images or extra files are needed; all diagrams
+%  are drawn with TikZ.
+% =====================================================================
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=0.9in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{array,booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[breakable,skins]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Colours, headings, page style
+% ---------------------------------------------------------------------
+\definecolor{accent}{HTML}{A6192E}
+\definecolor{codebg}{HTML}{F6F6F6}
+\definecolor{codekw}{HTML}{1F4E9C}
+\definecolor{codecm}{HTML}{3C7A3C}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{}{0pt}{}[{\color{accent}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{2.4ex}{1.2ex}
+\titleformat{\subsection}{\large\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{2ex}{0.8ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CMPT 225 --- Assignment 1}
+\rhead{\small Answer Sheet}
+\cfoot{\small Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=4pt,topsep=4pt}
+\setlist[enumerate,1]{label=(\alph*),leftmargin=2.2em}
+
+% ---------------------------------------------------------------------
+%  Code listings (Java)
+% ---------------------------------------------------------------------
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{black!20}, framesep=4pt,
+  xleftmargin=6pt, xrightmargin=6pt,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  aboveskip=8pt, belowskip=6pt, tabsize=4
+}
+\lstset{style=java}
+
+% ---------------------------------------------------------------------
+%  Small helpers
+% ---------------------------------------------------------------------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\nul}{\varnothing}
+\newcommand{\mk}[1]{{\small\color{black!55}[#1]}\enspace}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---------------------------------------------------------------------
+%  Linked-list drawing macros (boxes and arrows)
+%    singly linked node : [ data | next ]
+%    doubly linked node : [ prev | data | next ]
+%  Upper arrows are next references, lower arrows are prev references.
+% ---------------------------------------------------------------------
+\tikzset{
+  cell/.style  ={draw, line width=0.6pt, minimum height=7mm, minimum width=5.5mm,
+                 inner sep=0pt, outer sep=0pt},
+  dcell/.style ={cell, minimum width=9mm, font=\small},
+  scell/.style ={cell, minimum width=9mm, fill=black!12},
+  ptr/.style   ={-{Stealth[length=2.3mm,width=1.9mm]}, line width=0.7pt},
+  tag/.style   ={font=\small\ttfamily},
+  note/.style  ={font=\scriptsize\itshape, text=black!70},
+}
+% singly linked: data cell (#1) and next cell (#1n)
+\newcommand{\snode}[3]{%
+  \node[dcell] (#1) at (#3) {#2};
+  \node[cell, anchor=west] (#1n) at (#1.east) {};}
+\newcommand{\sptr}[2]{%
+  \fill (#1n.center) circle (1.3pt);
+  \draw[ptr] (#1n.center) -- (#2.west);}
+\newcommand{\snull}[1]{\node[font=\small] at (#1n.center) {$\varnothing$};}
+% doubly linked: prev cell (#1p), data cell (#1), next cell (#1n)
+\newcommand{\dnodeX}[4]{%
+  \node[#4] (#1) at (#3) {#2};
+  \node[cell, anchor=east] (#1p) at (#1.west) {};
+  \node[cell, anchor=west] (#1n) at (#1.east) {};}
+\newcommand{\dnode}[3]{\dnodeX{#1}{#2}{#3}{dcell}}
+\newcommand{\dsent}[3]{\dnodeX{#1}{}{#3}{scell}\node[tag, above=1.2mm of #1] {#2};}
+\newcommand{\nptr}[2]{% upper arrow:  #1.next -> #2
+  \fill ($(#1n.center)+(0,1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(#1n.center)+(0,1.4mm)$) -- ($(#2p.west)+(0,1.4mm)$);}
+\newcommand{\pptr}[2]{% lower arrow:  #1.prev -> #2
+  \fill ($(#1p.center)+(0,-1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(#1p.center)+(0,-1.4mm)$) -- ($(#2n.east)+(0,-1.4mm)$);}
+\newcommand{\dnullp}[1]{\node[font=\small] at (#1p.center) {$\varnothing$};}
+\newcommand{\dnulln}[1]{\node[font=\small] at (#1n.center) {$\varnothing$};}
+
+% =====================================================================
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries CMPT 225 --- Assignment 1}\\[6pt]
+  {\Large Answer Sheet (Model Solutions)}\\[8pt]
+  {\small Total 81 marks \enspace$\cdot$\enspace Part A 24 \enspace$\cdot$\enspace
+  Part C 15 \enspace$\cdot$\enspace Part D 18 \enspace$\cdot$\enspace
+  Part E 18 \enspace$\cdot$\enspace Part G 6}
+\end{center}
+
+\begin{tcolorbox}[colback=black!3, colframe=black!30, boxrule=0.5pt, arc=1.5pt,
+                  left=6pt, right=6pt, top=4pt, bottom=4pt]
+\small These are model answers. Any other correct answer --- different constants, a
+different counterexample, or different correct code --- earns full marks.
+The handout's conventions apply throughout: $\log$ means $\log_2$; ``running time''
+means worst-case running time; ``space'' means auxiliary space, including the call
+stack; $\nul$ is a null reference. Parts B, F, H and I were removed from this version.
+\end{tcolorbox}
+
+% =====================================================================
+\section*{Part A --- Asymptotic Notation: Concepts (24 marks)}
+
+\subsection*{A1. Definitions (6 marks)}
+Here $f$ and $g$ map the positive integers to the non-negative reals.
+\begin{enumerate}
+  \item \mk{2} $f(n)\in O(g(n))$ if and only if there exist constants $c>0$ and $n_0\ge 1$ such that
+  \[ f(n)\le c\cdot g(n)\qquad\text{for all } n\ge n_0 . \]
+  \item \mk{2} $f(n)\in \Omega(g(n))$ if and only if there exist constants $c>0$ and $n_0\ge 1$ such that
+  \[ f(n)\ge c\cdot g(n)\qquad\text{for all } n\ge n_0 . \]
+  \item \mk{2} $f(n)\in \Theta(g(n))$ if and only if there exist constants $c_1>0$, $c_2>0$ and $n_0\ge 1$ such that
+  \[ c_1\cdot g(n)\le f(n)\le c_2\cdot g(n)\qquad\text{for all } n\ge n_0 , \]
+  that is, $f(n)\in O(g(n))$ \emph{and} $f(n)\in\Omega(g(n))$.
+
+  \emph{What $\Theta$ tells you that $O$ does not:} a $\Theta$ bound is tight --- it adds a
+  matching lower bound, so $g$ is exactly $f$'s growth rate up to constant factors, whereas an
+  $O$ bound is only an upper bound and may be loose (for example, $n\in O(n^2)$ but $n\notin\Theta(n^2)$).
+\end{enumerate}
+
+\subsection*{A2. True or false? (12 marks)}
+Each part is worth 1.5 marks: 0.5 for the verdict and 1 for the justification.
+\begin{enumerate}
+  \item $3n^2+100n+7\in O(n^2)$. \quad\textbf{True.}\\
+  For $n\ge 1$: $3n^2+100n+7\le 3n^2+100n^2+7n^2=110n^2$, so $c=110$, $n_0=1$ works.
+  (So does $c=4$, $n_0=101$.)
+
+  \item $n^2\in O(n\log n)$. \quad\textbf{False.}\\
+  $\dfrac{n^2}{n\log n}=\dfrac{n}{\log n}\to\infty$, so no constant $c$ gives
+  $n^2\le c\,n\log n$ for all large $n$.
+
+  \item $2^{n+1}\in\Theta(2^n)$. \quad\textbf{True.}\\
+  $2^{n+1}=2\cdot 2^n$, so $c_1 2^n\le 2^{n+1}\le c_2 2^n$ holds with $c_1=c_2=2$ and $n_0=1$.
+
+  \item $2^{2n}\in O(2^n)$. \quad\textbf{False.}\\
+  $2^{2n}=4^n=2^n\cdot 2^n$, so $2^{2n}/2^n=2^n\to\infty$ and no constant $c$ works.
+  (Compare (c): adding a constant to the exponent multiplies by a constant;
+  multiplying the exponent by a constant does not.)
+
+  \item $\log_2 n\in\Theta(\log_{10} n)$. \quad\textbf{True.}\\
+  Change of base: $\log_2 n=\dfrac{\log_{10} n}{\log_{10} 2}=(\log_2 10)\cdot\log_{10} n\approx 3.32\,\log_{10} n$,
+  a constant multiple. Take $c_1=c_2=\log_2 10$ and $n_0=1$.
+
+  \item $(\log n)^3\in O(n)$. \quad\textbf{True.}\\
+  Put $n=2^k$: $\dfrac{(\log n)^3}{n}=\dfrac{k^3}{2^k}\to 0$. Concretely, $(\log n)^3\le n$
+  for all $n\ge 1024$ (at $n=1024$: $10^3=1000\le 1024$), so $c=1$, $n_0=1024$ works.
+
+  \item If $f(n)\in O(g(n))$, then $g(n)\in\Omega(f(n))$. \quad\textbf{True.}\\
+  If $f(n)\le c\,g(n)$ for all $n\ge n_0$ with $c>0$, dividing by $c$ gives
+  $g(n)\ge \tfrac{1}{c}\,f(n)$ for all $n\ge n_0$. Since $\tfrac1c>0$, this is exactly the
+  definition of $g(n)\in\Omega(f(n))$.
+
+  \item If an algorithm's worst-case running time is $\Theta(n^2)$, then it takes $\Omega(n^2)$
+  time on every input of size $n$. \quad\textbf{False.}\\
+  A worst-case bound describes only the worst input of each size. Counterexample: insertion
+  sort takes $\Theta(n^2)$ time on reverse-sorted input (its worst case) but only $\Theta(n)$
+  time on input that is already sorted.
+\end{enumerate}
+
+\subsection*{A3. Ranking growth rates (6 marks)}
+The twelve functions fall into nine growth classes, so ranks 10--12 stay empty.
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}c l l@{}}
+\toprule
+\textbf{Rank} & \textbf{Function(s)} & \textbf{Why}\\
+\midrule
+1 (slowest) & $100$ & a constant, $\Theta(1)$\\
+2 & $\log n$, \ $\log(n^2)$ & $\log(n^2)=2\log n$\\
+3 & $\sqrt{n}$ & $n^{1/2}$\\
+4 & $n$, \ $2^{\log n}$ & $2^{\log_2 n}=n$\\
+5 & $n\log n$ & \\
+6 & $n^2$ & \\
+7 & $n^3/1000$ & $\Theta(n^3)$: the $1/1000$ is a constant factor\\
+8 & $2^n$, \ $4^{n/2}$ & $4^{n/2}=(2^2)^{n/2}=2^n$\\
+9 & $n!$ & grows faster than $c^n$ for every constant $c$\\
+10--12 & (empty) & only nine distinct growth classes\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section*{Part C --- Analyzing Time and Space (15 marks)}
+
+\subsection*{C1. Code fragments (12 marks)}
+In each fragment the work is the number of times \code{count++} runs. Each fragment stores only
+the loop variables \code{i} and \code{j} (\code{count} is an existing field), so the auxiliary space
+is $\Theta(1)$ in all four.
+\begin{enumerate}
+  \item \mk{3} \textbf{Time $\Theta(n^2)$; space $\Theta(1)$.}
+  For each $i$ the inner loop runs $n-i$ times:
+  \[ \sum_{i=0}^{n-1}(n-i)=n+(n-1)+\cdots+1=\frac{n(n+1)}{2}\in\Theta(n^2). \]
+
+  \item \mk{3} \textbf{Time $\Theta(n)$; space $\Theta(1)$.}
+  The outer loop takes $i=1,2,4,\dots,2^k$ with $k=\lfloor\log n\rfloor$, and the inner loop runs $i$ times:
+  \[ \sum_{t=0}^{k}2^t=2^{k+1}-1 . \]
+  Since $n/2<2^k\le n$, this total lies between $n$ and $2n-1$, so it is $\Theta(n)$ ---
+  not $\Theta(n\log n)$, because the inner loop is long only on the last few passes.
+
+  \item \mk{3} \textbf{Time $\Theta(n\log n)$; space $\Theta(1)$.}
+  The inner loop does not depend on $i$: $j=1,2,4,\dots$ while $j<n$, which is $\lceil\log n\rceil$ iterations. So
+  \[ \sum_{i=0}^{n-1}\lceil\log n\rceil=n\lceil\log n\rceil\in\Theta(n\log n). \]
+
+  \item \mk{3} \textbf{Time $\Theta(n)$; space $\Theta(1)$.}
+  The outer loop takes $i=n,\lfloor n/2\rfloor,\lfloor n/4\rfloor,\dots,1$, and the inner loop runs $i$ times:
+  \[ \sum_{t=0}^{\lfloor\log n\rfloor}\Big\lfloor\frac{n}{2^t}\Big\rfloor\le n\Big(1+\tfrac12+\tfrac14+\cdots\Big)<2n , \]
+  and the first term alone is $n$, so the total is $\Theta(n)$.
+\end{enumerate}
+
+\subsection*{C2. Predicting running time (3 marks)}
+If $T(n)=k\cdot f(n)$, then
+$T(4000)=T(1000)\cdot\dfrac{f(4000)}{f(1000)}=2\text{ s}\cdot\dfrac{f(4000)}{f(1000)}$.
+\begin{enumerate}
+  \item \mk{1} $n\log n$: \quad $2\cdot\dfrac{4000\log 4000}{1000\log 1000}\approx 2\cdot 4\cdot\dfrac{12}{10}=\mathbf{9.6\ s}$,
+  using $\log 4000=\log 4+\log 1000\approx 2+10=12$.
+  \item \mk{1} $n^2$: \quad $2\cdot\Big(\dfrac{4000}{1000}\Big)^2=2\cdot 16=\mathbf{32\ s}$.
+  \item \mk{1} $2^n$: \quad $2\cdot\dfrac{2^{4000}}{2^{1000}}=2\cdot 2^{3000}=\mathbf{2^{3001}\ s}\approx 2.5\times 10^{903}$ s.
+  In practice the program will never finish: the universe is only about $4\times 10^{17}$
+  seconds old, so this is more than $10^{885}$ times the age of the universe.
+\end{enumerate}
+
+% =====================================================================
+\section*{Part D --- Singly Linked Lists (18 marks)}
+
+\subsection*{D1. Tracing references (6 marks)}
+Nodes are named by the value they hold. Each line is evaluated on the list as it stands
+\emph{before} that line runs.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}r l L l@{}}
+\toprule
+& \textbf{Statement} & \textbf{Effect} & \textbf{List from \code{head}}\\
+\midrule
+1 & \code{Node p = head.next;} & \code{p} refers to 20 & 10 20 30 40\\
+2 & \code{Node q = p.next;} & \code{q} refers to 30 & 10 20 30 40\\
+3 & \code{p.next = q.next;} & 20's next now refers to 40 (30 is bypassed) & 10 20 40\\
+4 & \code{q.next = head;} & 30's next now refers to 10 & 10 20 40\\
+5 & \code{head = q;} & \code{head} refers to 30 & 30 10 20 40\\
+6 & \code{p = new Node(25, p.next);} & \code{p.next} is 40 (set in line 3), so the new node 25 points to 40; \code{p} refers to 25 & 30 10 20 40\\
+7 & \code{head.next.next.next = p;} & \code{head.next.next} is 20, so 20's next now refers to 25 & 30 10 20 25 40\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{enumerate}
+  \item \mk{3} The final list:
+  \begin{center}
+  \begin{tikzpicture}
+    \node[tag] (hd) at (-1.5,0) {head};
+    \snode{a}{30}{0,0}   \snode{b}{10}{2.3,0}  \snode{c}{20}{4.6,0}
+    \snode{d}{25}{6.9,0} \snode{e}{40}{9.2,0}
+    \draw[ptr] (hd.east) -- (a.west);
+    \sptr{a}{b} \sptr{b}{c} \sptr{c}{d} \sptr{d}{e} \snull{e}
+    \node[note, above=1mm of d] {new node};
+  \end{tikzpicture}
+  \end{center}
+  \item \mk{1} \code{p} refers to the new node holding 25. \code{q} refers to the node holding 30,
+  which is now the first node of the list (\code{q == head}).
+  \item \mk{1} \code{30 10 20 25 40}
+  \item \mk{1} No. All five nodes (30, 10, 20, 25 and 40) lie on the path from \code{head},
+  so every node is reachable and none is eligible for garbage collection. (Node 30 was
+  bypassed in line 3, but it became the head in line 5.)
+\end{enumerate}
+
+\subsection*{D2. Cost of list operations (5 marks)}
+\begin{enumerate}
+  \item \mk{4} Worst-case running times, with $n$ elements and no size counter:\par
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  \textbf{Operation} & \textbf{Head only} & \textbf{Head + tail}\\
+  \midrule
+  Insert at front   & $\Theta(1)$ & $\Theta(1)$\\
+  Insert at back    & $\Theta(n)$ & $\Theta(1)$\\
+  Remove from front & $\Theta(1)$ & $\Theta(1)$\\
+  Remove from back  & $\Theta(n)$ & $\Theta(n)$\\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \item \mk{1} After the last node is removed, \code{tail} must move to the second-to-last
+  node, and since the nodes have no \code{prev} references, the only way to find that node is
+  to walk from \code{head}, which takes $\Theta(n)$ time.
+\end{enumerate}
+
+\Needspace{18\baselineskip}
+\subsection*{D3. Reversing a list (7 marks)}
+\begin{enumerate}
+  \item \mk{4}
+\begin{lstlisting}
+static Node reverse(Node head) {
+    Node prev = null;            // the part already reversed
+    Node curr = head;            // the part not yet reversed
+    while (curr != null) {
+        Node next = curr.next;   // save the rest of the list
+        curr.next = prev;        // reverse one link
+        prev = curr;             // grow the reversed part
+        curr = next;             // move on
+    }
+    return prev;                 // new head (null for an empty list)
+}
+\end{lstlisting}
+  Each node is visited once, so the running time is $\Theta(n)$; only three references are used,
+  so the auxiliary space is $\Theta(1)$. No node is created and no data is copied. For an empty list
+  the loop never runs and \code{null} is returned; for a one-node list the loop runs once and
+  returns that node, whose \code{next} is now \code{null}.
+
+  \item \mk{2} \textbf{$\Theta(n)$ auxiliary space.} \code{reverseRec} calls itself once per node,
+  and each call stays on the call stack until the call on the rest of the list returns, so $n$
+  stack frames (each $\Theta(1)$) are live at the same time --- and the call stack counts as space.
+  The loop in (a) reuses the same three variables, so it needs only $\Theta(1)$.
+
+  \item \mk{1} \code{head.next} still refers to the node that originally followed \code{head}: the
+  recursive call never changes \code{head}'s own \code{next} field. That call has reversed the rest of
+  the list, so this node is now the \emph{last} node of the reversed rest. Setting
+  \code{head.next.next = head} attaches \code{head} after it, at the end of the reversed rest ---
+  exactly where the original first node belongs --- and \code{head.next = null} then makes
+  \code{head} the new end of the list.
+\end{enumerate}
+
+% =====================================================================
+\section*{Part E --- Doubly Linked Lists (18 marks)}
+Each node is drawn as [\,prev\,|\,data\,|\,next\,]. Upper arrows are \code{next} references, lower
+arrows are \code{prev} references, and the grey cells are the sentinels' unused data fields.
+
+\subsection*{E1. Sentinels (4 marks)}
+\begin{enumerate}
+  \item \mk{1} The empty list: \code{header.prev} $=\nul$, \code{header.next} $=$ \code{trailer},
+  \code{trailer.prev} $=$ \code{header}, \code{trailer.next} $=\nul$.
+  \begin{center}
+  \begin{tikzpicture}
+    \dsent{h}{header}{0,0} \dsent{t}{trailer}{3.2,0}
+    \dnullp{h} \nptr{h}{t} \pptr{t}{h} \dnulln{t}
+  \end{tikzpicture}
+  \end{center}
+
+  \item \mk{1} The list A, B, C: every \code{next} reference has a matching \code{prev} reference,
+  and \code{header.prev} $=$ \code{trailer.next} $=\nul$.
+  \begin{center}
+  \begin{tikzpicture}
+    \dsent{h}{header}{0,0} \dnode{x}{A}{3,0} \dnode{y}{B}{6,0} \dnode{z}{C}{9,0}
+    \dsent{t}{trailer}{12,0}
+    \dnullp{h}
+    \nptr{h}{x} \nptr{x}{y} \nptr{y}{z} \nptr{z}{t}
+    \pptr{x}{h} \pptr{y}{x} \pptr{z}{y} \pptr{t}{z}
+    \dnulln{t}
+  \end{tikzpicture}
+  \end{center}
+
+  \item \mk{2} Any two of these (each tied to a specific operation):
+  \begin{itemize}
+    \item \textbf{Insertion has no special cases.} Every real node always has a non-null \code{prev}
+    and \code{next}, so inserting at the front (\code{insertAfter(header, x)}), at the back
+    (\code{insertAfter(trailer.prev, x)}) or into an empty list uses the same code as inserting in
+    the middle, with no null checks and no head or tail variable to update.
+    \item \textbf{Removal has no special cases.} \code{remove(p)} is always the same two lines
+    (\code{p.prev.next = p.next; p.next.prev = p.prev;}), even when \code{p} is the first, last or
+    only element; removing the only element automatically leaves \code{header} $\rightleftarrows$ \code{trailer}.
+    \item \textbf{The end references never change.} \code{header} and \code{trailer} are fixed, so no
+    method ever reassigns a head or tail reference, and \code{isEmpty()} is simply
+    \code{header.next == trailer}.
+  \end{itemize}
+\end{enumerate}
+
+\subsection*{E2. $\Theta(1)$ insertion and removal (8 marks)}
+\begin{enumerate}
+  \item \mk{4}
+\begin{lstlisting}
+void insertAfter(DNode p, int x) {
+    DNode q = new DNode(x, p, p.next);  // q.prev = p, q.next = p's old successor
+    p.next.prev = q;                    // old successor points back to q
+    p.next = q;                         // p points forward to q (must come last)
+}
+\end{lstlisting}
+  The old successor must be linked to \code{q} \emph{before} \code{p.next} is overwritten;
+  otherwise the reference to it is lost (this is exactly the bug in E3). Because \code{p} is never
+  \code{trailer}, \code{p.next} is never \code{null}, so no special cases are needed. The method
+  does a fixed number of steps: $\Theta(1)$.
+
+  \item \mk{3}
+\begin{lstlisting}
+int remove(DNode p) {
+    p.prev.next = p.next;   // predecessor skips over p
+    p.next.prev = p.prev;   // successor points back past p
+    return p.data;
+}
+\end{lstlisting}
+  Because \code{p} is never a sentinel, \code{p.prev} and \code{p.next} are never \code{null}.
+  A fixed number of steps: $\Theta(1)$. (Setting \code{p}'s own links to \code{null}
+  \emph{after} relinking is optional.)
+
+  \item \mk{1}
+\begin{lstlisting}
+void pushFront(int x) { insertAfter(header, x); }
+void pushBack(int x)  { insertAfter(trailer.prev, x); }
+\end{lstlisting}
+\end{enumerate}
+
+\Needspace{12\baselineskip}
+\subsection*{E3. Find the bug (6 marks)}
+Line 1 overwrites \code{p.next} before the old successor (\code{trailer}) has been used. Lines 3
+and 4 then read \code{p.next} expecting \code{trailer}, but get the new node instead. Trace, with
+\code{p} = node 4 and \code{q} = the new node 7:
+\begin{center}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Line} & \textbf{Statement} & \textbf{Effect}\\
+\midrule
+--- & \code{DNode q = new DNode(7);} & 7.prev $=\nul$, \ 7.next $=\nul$\\
+1 & \code{p.next = q;} & 4.next $\to$ 7 \ (node 4 no longer refers to \code{trailer})\\
+2 & \code{q.prev = p;} & 7.prev $\to$ 4 \ (correct, but overwritten by line 4)\\
+3 & \code{q.next = p.next;} & \code{p.next} is now 7 itself, so 7.next $\to$ 7\\
+4 & \code{p.next.prev = q;} & \code{p.next} is 7, so 7.prev $\to$ 7\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{enumerate}
+  \item \mk{2} The structure after the call (\code{trailer} is never touched):
+  \begin{center}
+  \begin{tikzpicture}
+    \dsent{h}{header}{0,0} \dnode{f}{4}{3,0} \dnode{s}{7}{6,0} \dsent{t}{trailer}{9.6,0}
+    \dnullp{h} \nptr{h}{f} \pptr{f}{h} \nptr{f}{s} \dnulln{t}
+    % 7.next -> 7 (self-loop above)
+    \fill ($(sn.center)+(0,1.4mm)$) circle (1.2pt);
+    \draw[ptr] ($(sn.center)+(0,1.4mm)$) .. controls +(0.7,1.3) and +(0.2,1.1) .. (s.north);
+    \node[note, anchor=east] at ($(s.north)+(-0.3,0.75)$) {7.next = 7};
+    % 7.prev -> 7 (self-loop below)
+    \fill ($(sp.center)+(0,-1.4mm)$) circle (1.2pt);
+    \draw[ptr] ($(sp.center)+(0,-1.4mm)$) .. controls +(-0.7,-1.3) and +(-0.2,-1.1) .. (s.south);
+    \node[note, anchor=west] at ($(s.south)+(0.3,-0.75)$) {7.prev = 7};
+    % trailer.prev -> 4 (unchanged; passes under node 7)
+    \fill ($(tp.center)+(0,-1.4mm)$) circle (1.2pt);
+    \draw[ptr] ($(tp.center)+(0,-1.4mm)$) .. controls +(0,-2.2) and +(0,-2.2) .. (fn.south);
+    \node[note, anchor=west] at ($(tp.south)+(0.2,-0.8)$) {trailer.prev = 4};
+  \end{tikzpicture}
+  \end{center}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{Node} & \textbf{prev} & \textbf{next}\\
+  \midrule
+  4 & \code{header} & 7\\
+  7 (new) & 7 (itself) & 7 (itself)\\
+  \code{trailer} & 4 (unchanged) & $\nul$\\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \item \mk{2} \textbf{Forwards} (following \code{next} from \code{header}): prints 4, then 7, 7, 7,
+  \ldots\ forever --- an infinite loop, because 7's \code{next} refers to itself and \code{trailer} is
+  never reached. \textbf{Backwards} (following \code{prev} from \code{trailer}): prints only 4 and then
+  stops at \code{header}; the 7 never appears, because \code{trailer.prev} still refers to 4.
+
+  \item \mk{2} Move line 1 to the end, so the old successor is used before \code{p.next} changes
+  (any order in which line 1 comes after lines 3 and 4 is correct):
+\begin{lstlisting}
+void insertAfter(DNode p, int x) {
+    DNode q = new DNode(x);
+    q.prev = p;          // line 2
+    q.next = p.next;     // line 3: the old successor
+    p.next.prev = q;     // line 4: old successor points back to q
+    p.next = q;          // line 1, moved last
+}
+\end{lstlisting}
+\end{enumerate}
+
+% =====================================================================
+\Needspace{34\baselineskip}
+\section*{Part G --- Queues (6 marks)}
+
+\subsection*{G1. A linked queue (6 marks)}
+\begin{enumerate}
+  \item \mk{1} The \textbf{head} must be the front: \code{dequeue} removes at the head and
+  \code{enqueue} adds at the tail. If the tail were the front, \code{dequeue} would have to remove
+  the last node, and \code{tail} would then have to move back to the node before it; in a singly
+  linked list that node can only be found by walking from \code{head}, which takes $\Theta(n)$ time.
+
+  \item \mk{5}
+\begin{lstlisting}
+public void enqueue(int x) {
+    Node n = new Node(x);
+    if (isEmpty()) {
+        head = n;                    // empty queue: n is the front ...
+    } else {
+        tail.next = n;               // otherwise link n after the last node
+    }
+    tail = n;                        // ... and, either way, the back
+}
+
+// Throws NoSuchElementException if the queue is empty.
+public int dequeue() {
+    if (isEmpty()) throw new NoSuchElementException();
+    int value = head.data;
+    head = head.next;
+    if (head == null) tail = null;   // we just removed the last element
+    return value;
+}
+\end{lstlisting}
+  Both methods do a fixed amount of work, so each runs in $\Theta(1)$ time. The two special cases:
+  enqueuing into an empty queue must set \emph{both} \code{head} and \code{tail}; dequeuing the last
+  element must reset \code{tail} to \code{null} as well, or \code{tail} would keep referring to a
+  node that is no longer in the queue.
+\end{enumerate}
+
+\end{document}

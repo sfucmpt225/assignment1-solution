@@ -1,0 +1,1377 @@
+% =====================================================================
+%  CMPT 225 -- Assignment 1 -- Marking Guide for TAs and markers
+%  Handout: a1_cmpt225_v2-2.pdf (81 marks; Parts B, F, H, I removed)
+%  Mark splits follow the course's A1 grading rubric.
+%
+%  Overleaf: upload this single file and compile with pdfLaTeX
+%  (the default). No images or extra files are needed; all diagrams
+%  are drawn with TikZ.
+% =====================================================================
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=0.9in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{array,booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[breakable,skins]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Colours, headings, page style
+% ---------------------------------------------------------------------
+\definecolor{accent}{HTML}{A6192E}
+\definecolor{keygreen}{HTML}{1E7B34}
+\definecolor{probeblue}{HTML}{1F4E9C}
+\definecolor{warnorange}{HTML}{C25E00}
+\definecolor{codebg}{HTML}{F6F6F6}
+\definecolor{codekw}{HTML}{1F4E9C}
+\definecolor{codecm}{HTML}{3C7A3C}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{}{0pt}{}[{\color{accent}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{2.4ex}{1.2ex}
+\titleformat{\subsection}{\large\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{2.2ex}{0.8ex}
+\titleformat{\subsubsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{1.6ex}{0.5ex}
+
+\newcommand{\gsection}[1]{\section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}}
+\newcommand{\gsub}[1]{\subsection*{#1}\phantomsection\addcontentsline{toc}{subsection}{#1}}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CMPT 225 --- A1 Marking Guide}
+\rhead{\small\color{accent}\textbf{Confidential --- markers only}}
+\cfoot{\small Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=3pt,topsep=3pt}
+
+% ---------------------------------------------------------------------
+%  Boxes
+% ---------------------------------------------------------------------
+\tcbset{gbox/.style={breakable, enhanced, boxrule=0.6pt, arc=1.5pt,
+        left=6pt, right=6pt, top=4pt, bottom=4pt,
+        fonttitle=\bfseries\small, before skip=8pt, after skip=8pt}}
+\newtcolorbox{aboutbox}[1][What this question tests]{gbox, colback=black!3,
+        colframe=black!35, coltitle=black, colbacktitle=black!10, title={#1}}
+\newtcolorbox{keybox}[1][Correct answer]{gbox, colback=keygreen!5,
+        colframe=keygreen!70!black, title={#1}}
+\newtcolorbox{codekey}[1][Correct answer]{gbox, unbreakable, colback=keygreen!5,
+        colframe=keygreen!70!black, title={#1}}
+\newtcolorbox{procfixed}[1][How to check it]{gbox, unbreakable, colback=probeblue!4,
+        colframe=probeblue!75!black, title={#1}}
+\newtcolorbox{procbox}[1][How to check it]{gbox, colback=probeblue!4,
+        colframe=probeblue!75!black, title={#1}}
+\newtcolorbox{alertbox}[1][Watch for]{gbox, colback=warnorange!7,
+        colframe=warnorange!85!black, title={#1}}
+
+% ---------------------------------------------------------------------
+%  Tables
+% ---------------------------------------------------------------------
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{G}{>{\centering\arraybackslash}p{1.6cm}}
+\newcommand{\tlabel}[1]{\par\smallskip\noindent{\small\bfseries #1}\par\nopagebreak\vspace{2pt}}
+\newcommand{\awardhead}{\toprule\textbf{Give} & \textbf{When the answer\ldots}\\\midrule}
+\newcommand{\commonhead}{\toprule\textbf{If the student wrote\ldots} & \textbf{Give}
+        & \textbf{Feedback you can write}\\\midrule}
+
+% ---------------------------------------------------------------------
+%  Code listings (Java)
+% ---------------------------------------------------------------------
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{black!20}, framesep=4pt,
+  xleftmargin=6pt, xrightmargin=6pt,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  aboveskip=6pt, belowskip=4pt, tabsize=4
+}
+\lstset{style=java}
+
+% ---------------------------------------------------------------------
+%  Small helpers
+% ---------------------------------------------------------------------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\nul}{\varnothing}
+\newcommand{\keytag}[1]{{\setlength{\fboxsep}{2pt}\colorbox{keygreen!15}{\small\bfseries Key: #1}}}
+\newcommand{\added}{\textsuperscript{\dag}}
+
+% ---------------------------------------------------------------------
+%  Linked-list drawing macros (boxes and arrows)
+%    singly linked node : [ data | next ]
+%    doubly linked node : [ prev | data | next ]
+%  Upper arrows are next references, lower arrows are prev references.
+% ---------------------------------------------------------------------
+\tikzset{
+  cell/.style  ={draw, line width=0.6pt, minimum height=7mm, minimum width=5.5mm,
+                 inner sep=0pt, outer sep=0pt},
+  dcell/.style ={cell, minimum width=9mm, font=\small},
+  scell/.style ={cell, minimum width=9mm, fill=black!12},
+  ptr/.style   ={-{Stealth[length=2.3mm,width=1.9mm]}, line width=0.7pt},
+  tag/.style   ={font=\small\ttfamily},
+  note/.style  ={font=\scriptsize\itshape, text=black!70},
+}
+\newcommand{\snode}[3]{%
+  \node[dcell] (#1) at (#3) {#2};
+  \node[cell, anchor=west] (#1n) at (#1.east) {};}
+\newcommand{\sptr}[2]{%
+  \fill (#1n.center) circle (1.3pt);
+  \draw[ptr] (#1n.center) -- (#2.west);}
+\newcommand{\snull}[1]{\node[font=\small] at (#1n.center) {$\varnothing$};}
+\newcommand{\dnodeX}[4]{%
+  \node[#4] (#1) at (#3) {#2};
+  \node[cell, anchor=east] (#1p) at (#1.west) {};
+  \node[cell, anchor=west] (#1n) at (#1.east) {};}
+\newcommand{\dnode}[3]{\dnodeX{#1}{#2}{#3}{dcell}}
+\newcommand{\dsent}[3]{\dnodeX{#1}{}{#3}{scell}\node[tag, above=1.2mm of #1] {#2};}
+\newcommand{\nptr}[2]{%
+  \fill ($(#1n.center)+(0,1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(#1n.center)+(0,1.4mm)$) -- ($(#2p.west)+(0,1.4mm)$);}
+\newcommand{\pptr}[2]{%
+  \fill ($(#1p.center)+(0,-1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(#1p.center)+(0,-1.4mm)$) -- ($(#2n.east)+(0,-1.4mm)$);}
+\newcommand{\dnullp}[1]{\node[font=\small] at (#1p.center) {$\varnothing$};}
+\newcommand{\dnulln}[1]{\node[font=\small] at (#1n.center) {$\varnothing$};}
+
+% =====================================================================
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries CMPT 225 --- Assignment 1}\\[6pt]
+  {\Large Marking Guide for TAs and Markers}\\[8pt]
+  {\small Total 81 marks \enspace$\cdot$\enspace Part A 24 \enspace$\cdot$\enspace
+  Part C 15 \enspace$\cdot$\enspace Part D 18 \enspace$\cdot$\enspace
+  Part E 18 \enspace$\cdot$\enspace Part G 6}
+\end{center}
+
+\begin{tcolorbox}[colback=accent!6, colframe=accent, boxrule=0.8pt, arc=1.5pt, halign=center,
+                  left=6pt, right=6pt, top=4pt, bottom=4pt]
+\textbf{Confidential --- this guide contains the full answer key.}\\
+\small Markers only. Do not post it, email it to students, or leave it in a shared folder.
+\end{tcolorbox}
+
+{\small\tableofcontents}
+
+% =====================================================================
+\clearpage
+\gsection{How to use this guide}
+
+This guide is written so that you can mark Assignment 1 accurately even if you have not
+studied the material recently. You do not need to solve anything yourself: every answer has
+been worked out and checked (all code was run in Java), and every partial-credit decision has
+a rule. Every question is laid out the same way:
+
+\begin{itemize}
+  \item \textbf{What this question tests} (grey box) --- the idea behind the question, in plain words.
+  \item \textbf{Correct answer} (green box) --- the model answer. Other correct answers earn full
+  marks too; the common alternatives are listed.
+  \item \textbf{How to check it} (blue box) --- for code and drawings, a short pencil-and-paper test.
+  \item \textbf{How to award the marks} --- the official mark split.
+  \item \textbf{Common answers and what to give} --- answers you will see often, the mark each one
+  earns, and a short comment you can copy onto the script.
+\end{itemize}
+
+\textbf{For each submission:}
+\begin{enumerate}[leftmargin=2em]
+  \item Record marks on the mark sheet in the Appendix (or in the course spreadsheet) as you go.
+  \item Compare each answer with the green box. If it matches, give full marks and move on.
+  \item If it does not match, find the closest row in the ``Common answers'' table, give that mark,
+  and write the suggested comment.
+  \item For code, run the hand-trace tests in the blue box and award marks by the checklist.
+  \item If nothing in the guide fits, give your best provisional mark, write
+  \textbf{``$\to$ instructor''} beside it, and move on. Do not spend more than a few minutes on
+  one answer.
+\end{enumerate}
+
+Marks go in steps of 0.5. A rule marked with a dagger (\added) was added in this guide to
+cover a case the course rubric does not spell out; if the instructor rules differently, follow
+the instructor.
+
+% =====================================================================
+\gsection{General marking rules}
+
+These apply to every question.
+\begin{itemize}
+  \item \textbf{Half marks are the smallest step.} The handout already splits marks in 0.5s (A2, D2).
+  \item \textbf{Java or Java-like pseudocode is fine.} Don't deduct for syntax slips (semicolons,
+  types, braces) when the logic is unambiguous.
+  \item \textbf{Accept any equivalent answer.} Any valid pair of constants, counterexample or correct
+  code earns full marks; the answers in this guide are one correct version.
+  \item \textbf{Show your work.} Where a question asks for a justification, a sum or an explanation,
+  a bare answer earns only the share of the marks for the answer itself.
+  \item \textbf{Follow-through.} Mark D1 (b)--(d) against the student's own drawing in D1 (a), and
+  E3 (b) against their E3 (a). Charge each mistake once.
+  \item \textbf{$\Theta$ asked, $O$ given.} In C1 and D2, the right function written as $O$ instead of
+  $\Theta$ costs 0.5 \emph{once per question} (once for all of C1, once for all of D2). A loose
+  bound, such as $\Theta(n\log n)$ where $\Theta(n)$ is right, is simply wrong.
+  \item \textbf{Works but breaks the required bound.} Code that is correct but misses a stated time
+  or space bound (D3 (a), E2 (a)--(b), G1 (b)) earns at most half of that sub-part.
+  \item \textbf{Library classes.} No graded question allows a collection class (\code{Stack},
+  \code{ArrayList}, \code{LinkedList}, \code{ArrayDeque}); each question states its cap.
+  Throwing \code{NoSuchElementException} in G1 is fine.
+  \item \textbf{Drawings.} Boxes and arrows; $\nul$, \code{null}, a slash or a ground symbol all
+  mean null. Where a question asks for every reference, a missing null counts as a wrong reference.
+  \item \textbf{Removed parts and admin.} Ignore answers to Parts B, F, H and I. The handout states
+  no late policy, so apply the course's. Report near-identical answers to the instructor instead
+  of deducting.
+\end{itemize}
+
+% =====================================================================
+\gsection{Background for markers (ten-minute read)}
+
+You only need the ideas below to follow every rule in this guide.
+
+\subsubsection*{1. $O$, $\Omega$ and $\Theta$ in plain words}
+They compare how fast two functions grow as $n$ gets large.
+\begin{itemize}
+  \item $f\in O(g)$: from some point $n_0$ on, $f(n)$ is \emph{at most} a constant times $g(n)$. Think ``$\le$''.
+  \item $f\in \Omega(g)$: from some point on, $f(n)$ is \emph{at least} a positive constant times $g(n)$. Think ``$\ge$''.
+  \item $f\in \Theta(g)$: both at once --- $f$ and $g$ grow at the same rate. Think ``$=$''.
+\end{itemize}
+Constant factors and smaller terms never matter: $3n^2+100n+7$ is $\Theta(n^2)$ and $n^3/1000$ is
+$\Theta(n^3)$. These are statements about \emph{functions}, not about best, average or worst cases.
+
+\subsubsection*{2. Checking a pair of constants}
+A student who writes ``$c=4$, $n_0=101$'' is claiming that $f(n)\le c\cdot g(n)$ for every $n$ from
+$n_0$ upward. Plug $n=n_0$ into both sides; if the inequality fails there, the pair is wrong. Each
+question below tells you exactly when passing that one check is enough.
+
+\subsubsection*{3. The growth-rate ladder}
+From slowest to fastest:
+\[ 1 \;<\; \log n \;<\; \sqrt n \;<\; n \;<\; n\log n \;<\; n^2 \;<\; n^3 \;<\; 2^n \;<\; n! \]
+Facts the assignment relies on ($\log$ always means $\log_2$):
+\begin{itemize}
+  \item Changing the base of a logarithm only multiplies it by a constant, so $\log_2 n$ and
+  $\log_{10} n$ are in the same class.
+  \item $\log(n^2)=2\log n$ (same class as $\log n$). This is \emph{not} $(\log n)^2$.
+  \item $2^{\log n}=n$. \quad $4^{n/2}=2^n$. \quad $2^{n+1}=2\cdot 2^n$ (same class as $2^n$).
+  \item But $2^{2n}=4^n=2^n\cdot 2^n$, which grows much faster than $2^n$.
+  \item Any power of $\log n$, such as $(\log n)^3$, grows more slowly than $n$.
+\end{itemize}
+
+\subsubsection*{4. Counting loop iterations}
+The running time of a loop fragment is the number of times its innermost statement runs.
+Two patterns cover all of Part C:
+\begin{itemize}
+  \item A loop variable that doubles ($\times 2$) or halves ($/2$) takes about $\log n$ steps to
+  get from $1$ to $n$ (or from $n$ down to $1$).
+  \item The ``geometric'' sums $1+2+4+\cdots+n$ and $n+\tfrac n2+\tfrac n4+\cdots+1$ are both
+  \emph{less than $2n$}. They look like they should be $n\log n$, but they are only $\Theta(n)$.
+\end{itemize}
+
+\subsubsection*{5. Space, and why recursion costs space}
+\emph{Auxiliary space} is the memory used beyond the input. A method that uses a few
+\code{int} or reference variables needs $\Theta(1)$. A recursive method is different: every call
+that has started but not yet returned keeps a \emph{stack frame} in memory, so recursion that goes
+$n$ calls deep uses $\Theta(n)$ space, even if it creates no new objects.
+
+\subsubsection*{6. Reading box-and-arrow pictures}
+A node is a box with fields. An arrow leaving a field means that field refers to the node the
+arrow points at; $\nul$ in a field means \code{null}. A variable name such as \code{head} or
+\code{p} is a label with an arrow to a node.
+\begin{center}
+\begin{tikzpicture}
+  \node[tag] (hd) at (-1.5,0) {head};
+  \snode{u}{10}{0,0} \snode{v}{20}{2.3,0}
+  \draw[ptr] (hd.east) -- (u.west);
+  \sptr{u}{v} \snull{v}
+  \node[tag] (pp) at (2.3,-1.15) {p};
+  \draw[ptr] (pp.north) -- (v.south);
+  \node[note, anchor=west] at (4.3,0.35) {a dot with an arrow: a reference to that node};
+  \node[note, anchor=west] at (4.3,-0.15) {$\varnothing$ in a field: null};
+  \node[note, anchor=west] at (4.3,-0.65) {a name (\texttt{head}, \texttt{p}): a variable};
+\end{tikzpicture}
+\end{center}
+
+\subsubsection*{7. Tracing code by hand}
+Draw the starting picture in pencil and go one line at a time.
+\begin{itemize}
+  \item \code{x.next = y;} erases the arrow leaving \code{x}'s \code{next} field and draws a new
+  one to whatever \code{y} refers to. Nothing else changes.
+  \item \code{p = y;} only moves the label \code{p}; no arrow between nodes changes.
+  \item Java works out the right-hand side \emph{first}, using the picture as it is
+  \emph{before} the line runs.
+\end{itemize}
+
+\subsubsection*{8. Sentinel nodes (Part E)}
+\code{header} and \code{trailer} are dummy nodes that hold no data and are always present. The
+real elements sit between them: the first is \code{header.next} and the last is
+\code{trailer.prev}. An empty list is just \code{header} $\rightleftarrows$ \code{trailer}.
+
+\subsubsection*{9. Queues (Part G)}
+A queue is first-in, first-out, like a line at a store: \code{enqueue} adds at the back and
+\code{dequeue} removes from the front.
+
+% =====================================================================
+\clearpage
+\gsection{Answers at a glance}
+For experienced markers. Each answer is explained in full in its own section.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Q} & \textbf{Answer}\\
+\midrule
+A1 & $O$: there exist $c>0$, $n_0$ with $f(n)\le c\,g(n)$ for all $n\ge n_0$. \ $\Omega$: the same with $\ge$.
+\ $\Theta$: $c_1g(n)\le f(n)\le c_2g(n)$ for all $n\ge n_0$; it adds a matching lower bound (tight), $O$ is only an upper bound.\\
+A2 & (a) T \quad (b) F \quad (c) T \quad (d) F \quad (e) T \quad (f) T \quad (g) T \quad (h) F\\
+A3 & $100 \,<\, \{\log n,\ \log(n^2)\} \,<\, \sqrt n \,<\, \{n,\ 2^{\log n}\} \,<\, n\log n \,<\, n^2 \,<\, n^3/1000 \,<\, \{2^n,\ 4^{n/2}\} \,<\, n!$ \ --- nine ranks; rows 10--12 empty.\\
+C1 & (a) $\Theta(n^2)$ \quad (b) $\Theta(n)$ \quad (c) $\Theta(n\log n)$ \quad (d) $\Theta(n)$; \ space $\Theta(1)$ in all four.\\
+C2 & (a) $\approx 9.6$ s \quad (b) 32 s \quad (c) $2^{3001}$ s $\approx 2.5\times10^{903}$ s: it never finishes.\\
+D1 & \code{head} $\to$ 30 $\to$ 10 $\to$ 20 $\to$ 25 $\to$ 40 $\to\nul$. \ \code{p} $\to$ 25, \code{q} $\to$ 30. \ Prints 30 10 20 25 40. \ No node is unreachable.\\
+D2 & Head only: $\Theta(1)$, $\Theta(n)$, $\Theta(1)$, $\Theta(n)$. \ Head + tail: $\Theta(1)$, $\Theta(1)$, $\Theta(1)$, $\Theta(n)$. \ Remove from back needs the second-to-last node, and there are no \code{prev} links.\\
+D3 & (a) Iterative loop with \code{prev}, \code{curr}, \code{next}; return \code{prev}. \ (b) $\Theta(n)$: $n$ stack frames live at once. \ (c) The node that originally followed \code{head}, now the last node of the reversed rest.\\
+E1 & (a) \code{header.next} $=$ \code{trailer}, \code{trailer.prev} $=$ \code{header}, \code{header.prev} $=$ \code{trailer.next} $=\nul$. \ (b) Ten references, all matched. \ (c) E.g.\ insert and remove need no special cases.\\
+E2 & \code{insertAfter}: new node (prev $=$ \code{p}, next $=$ \code{p.next}); \code{p.next.prev = q}; \code{p.next = q}. \
+\code{remove}: \code{p.prev.next = p.next}; \code{p.next.prev = p.prev}; return \code{p.data}. \
+\code{pushFront}: \code{insertAfter(header, x)}; \code{pushBack}: \code{insertAfter(trailer.prev, x)}.\\
+E3 & After the call: 4.next $=$ 7, 7.prev $=$ 7.next $=$ 7 (itself), \code{trailer.prev} $=$ 4. \ Forwards: 4 7 7 7 \ldots\ forever. \ Backwards: 4 only. \ Fix: do line 1 last.\\
+G1 & Front $=$ head. \ \code{enqueue} on an empty queue sets head and tail. \ \code{dequeue} throws when empty and resets \code{tail} to \code{null} when the last element leaves.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\clearpage
+\gsection{Part A --- Asymptotic notation: concepts (24 marks)}
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{A1. Definitions (6 marks)}
+
+\begin{aboutbox}
+Whether the student can write the precise definitions. In (a) and (b), look for \textbf{four pieces}:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=1pt]
+  \item a constant $c$ that must be \textbf{positive} ($c>0$);
+  \item a threshold $n_0$;
+  \item the words ``\textbf{for all $n\ge n_0$}'' (also fine: ``for every $n\ge n_0$'', ``for all sufficiently large $n$'', $\forall n\ge n_0$);
+  \item the inequality the \textbf{right way round}: $\le$ for $O$, $\ge$ for $\Omega$.
+\end{enumerate}
+The symbols $\exists$ (``there exist'') and $\forall$ (``for all'') are fine. $n_0\ge 0$ or $n_0\ge 1$ are
+both fine, and the constant may be called $k$ or $C$.
+\end{aboutbox}
+
+\begin{keybox}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item $f(n)\in O(g(n))$ iff there exist $c>0$ and $n_0\ge 1$ such that $f(n)\le c\cdot g(n)$ for all $n\ge n_0$.
+  \item $f(n)\in \Omega(g(n))$ iff there exist $c>0$ and $n_0\ge 1$ such that $f(n)\ge c\cdot g(n)$ for all $n\ge n_0$.
+  \item \emph{Definition:} there exist $c_1,c_2>0$ and $n_0\ge 1$ such that $c_1\cdot g(n)\le f(n)\le c_2\cdot g(n)$
+  for all $n\ge n_0$ --- or simply ``$f\in O(g)$ and $f\in\Omega(g)$''.\\
+  \emph{Sentence:} $\Theta$ adds a matching lower bound, so $g$ is $f$'s exact growth rate; $O$ alone is
+  only an upper bound and may be loose ($n\in O(n^2)$, but $n\notin\Theta(n^2)$).
+\end{enumerate}
+\end{keybox}
+
+\tlabel{How to award the marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+\multicolumn{2}{@{}l}{\textit{(a) and (b), 2 marks each}}\\
+2 & has all four pieces, correct.\\
+1 & has exactly one piece missing or wrong: $c$ not required to be positive; no $n_0$; ``for some $n$'' instead of ``for all $n\ge n_0$''; or the quantifiers swapped so that $c$ depends on $n$. Also 1 for a limit test ($f/g\to$ a constant) offered as the definition, or for (b) given only as ``$g\in O(f)$''.\\
+0 & is informal only (``$f$ grows no faster than $g$''), or the inequality points the wrong way.\\
+\midrule
+\multicolumn{2}{@{}l}{\textit{(c), 2 marks: 1 for the definition + 1 for the sentence}}\\
+1 & \textbf{Definition:} either form in the key. \added\ 0.5 if one of the four pieces is missing or wrong, as in (a)/(b).\\
+1 & \textbf{Sentence:} says $\Theta$ adds a lower bound, is tight, or gives the exact growth rate (while $O$ is only an upper bound). \added\ 0.5 for a vague ``$\Theta$ is more precise'' that never mentions a lower bound or tightness. \textbf{0} if it says $O$ is the worst case and $\Theta$ the average case.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+``there exist $c$, $n_0$ such that $f(n)\le c\,g(n)$ for all $n\ge n_0$'' (no $c>0$) & 1 & $c$ must be positive ($c>0$).\\
+``$f(n)\le c\,g(n)$ for some $n$'' & 1 & It must hold for \emph{all} $n\ge n_0$, not just some $n$.\\
+``for every $n$ there is a $c$ with $f(n)\le c\,g(n)$'' & 1 & $c$ is chosen first and cannot depend on $n$.\\
+``$\lim_{n\to\infty} f(n)/g(n)$ is finite'' & 1 & That is a test, not the definition; give the $c$, $n_0$ definition.\\
+(b) ``$f\in\Omega(g)$ iff $g\in O(f)$'' & 1 & True, but give the definition itself.\\
+``$f$ grows no faster than $g$'' & 0 & Informal --- the formal definition needs constants $c$ and $n_0$.\\
+(a) with $\ge$, or (b) with $\le$ & 0 & The inequality points the wrong way.\\
+(c) ``$O$ is the worst case, $\Theta$ is the average case'' & 0 for the sentence & $O$, $\Omega$, $\Theta$ are bounds on a function, not cases of an algorithm.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{A2. True or false? (12 marks)}
+
+\begin{aboutbox}
+Eight statements, 1.5 marks each: \textbf{0.5 for the verdict} (T or F) and \textbf{1 for the
+justification}. The justification must be a short calculation, a pair of constants that really
+works, a limit or ratio, or a counterexample. You do not need to follow any algebra beyond what is
+written below: compare the student's justification with the ``full mark'' lines and use the checks.
+\end{aboutbox}
+
+\tlabel{How to award the marks (every statement)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+0.5 & \textbf{Verdict} matches the key. A wrong verdict scores \textbf{0 for the whole statement}, whatever the justification says.\\
+1 & \textbf{Justification} is a valid calculation, limit, counterexample or constant pair.\\
+0.5 & \textbf{Justification} has the right idea with a flaw: constants that fail when you check them, a limit worked out wrongly, or a bare rule of thumb with no calculation (``logs grow slower than polynomials'', ``drop the constants'', ``bases don't matter'').\\
+0 & \textbf{Justification} is missing, circular (``because it is $O(n^2)$''), or unrelated.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=8pt]
+\item $3n^2+100n+7\in O(n^2)$ \hfill \keytag{TRUE}\\
+  \textbf{Full mark:} for $n\ge1$, $3n^2+100n+7\le 3n^2+100n^2+7n^2=110n^2$, so $c=110$, $n_0=1$;
+  or $c=4$, $n_0=101$; or ``the ratio $\to 3$''.\\
+  \textbf{Checking a pair:} $c$ must be bigger than 3 (no pair with $c\le3$ works). If $c>3$, plug in
+  $n=n_0$: if $3n_0^2+100n_0+7\le c\cdot n_0^2$, accept --- it then holds for every larger $n$ too.
+  Smallest valid $n_0$: 101 for $c=4$, 51 for $c=5$, 15 for $c=10$, 1 for $c=110$.
+  \emph{Example:} $c=4$, $n_0=100$ fails ($40\,007>40\,000$), so the justification earns 0.5.
+
+\item $n^2\in O(n\log n)$ \hfill \keytag{FALSE}\\
+  \textbf{Full mark:} $\dfrac{n^2}{n\log n}=\dfrac{n}{\log n}\to\infty$, so no constant $c$ works; or
+  ``$n^2\le c\,n\log n$ would need $n\le c\log n$, which fails for large $n$''.\\
+  \textbf{Only 0.5:} a bare ``$n^2$ grows faster than $n\log n$''.
+
+\item $2^{n+1}\in\Theta(2^n)$ \hfill \keytag{TRUE}\\
+  \textbf{Full mark:} $2^{n+1}=2\cdot2^n$, so $c_1=c_2=2$, $n_0=1$; or ``the ratio is the constant 2''.
+  Any $c_1\le 2\le c_2$ (with $c_1>0$) is a valid pair.
+
+\item $2^{2n}\in O(2^n)$ \hfill \keytag{FALSE}\\
+  \textbf{Full mark:} $2^{2n}/2^n=2^n\to\infty$, so no constant $c$ works; or $2^{2n}=4^n=2^n\cdot 2^n$.\\
+  \textbf{Watch for} T ``by analogy with (c)'': $2^{n+1}$ is $2\times2^n$, but $2^{2n}=4^n$ is
+  $2^n\times2^n$. That is a wrong verdict, so 0 for the statement.
+  \emph{Feedback:} ``$2^{2n}=4^n=2^n\cdot2^n$; the ratio $2^n$ is unbounded.''
+
+\item $\log_2 n\in\Theta(\log_{10} n)$ \hfill \keytag{TRUE}\\
+  \textbf{Full mark:} change of base, $\log_2 n=(\log_2 10)\cdot\log_{10}n\approx 3.32\,\log_{10}n$ ---
+  a constant factor. Any $c_1\le 3.32\le c_2$ (for example 3 and 4) is a valid pair.\\
+  \textbf{Only 0.5:} a bare ``the base of a log doesn't matter'' with no formula.
+
+\item $(\log n)^3\in O(n)$ \hfill \keytag{TRUE}\\
+  \textbf{Full mark:} $(\log n)^3/n\to0$ (by L'H\^opital, or put $n=2^k$: $k^3/2^k\to0$); or a valid
+  pair such as $c=1$, $n_0=1024$ (at $n=1024$: $10^3=1000\le1024$) or $c=5$, $n_0=1$.\\
+  \textbf{Checking a pair:} with $c=1$, $n_0$ must be at least 982. If $n_0$ is 20 or less, $c$ must be
+  at least 4.1. Otherwise plug in $n=n_0$; if it holds there, accept.
+  \emph{Example:} $c=1$, $n_0=1$ fails at $n=4$ ($(\log4)^3=8>4$), so 0.5.\\
+  \textbf{Only 0.5:} a bare ``logs grow slower than polynomials''.
+
+\item If $f(n)\in O(g(n))$, then $g(n)\in\Omega(f(n))$ \hfill \keytag{TRUE}\\
+  \textbf{Full mark:} $f(n)\le c\,g(n)$ for $n\ge n_0$ gives $g(n)\ge\tfrac1c f(n)$ for $n\ge n_0$,
+  and $\tfrac1c>0$.\\
+  \textbf{Only 0.5:} a bare ``by symmetry'' or ``by definition'' with no inequality.
+
+\item Worst case $\Theta(n^2)$ $\Rightarrow$ $\Omega(n^2)$ on \emph{every} input \hfill \keytag{FALSE}\\
+  \textbf{Full mark:} a counterexample whose worst case is $\Theta(n^2)$ but which is faster on some
+  inputs. Insertion sort ($\Theta(n^2)$ on reverse-sorted input, $\Theta(n)$ on sorted input) is the
+  standard one. Also fine: bubble sort with an early-exit check, quicksort (best case
+  $\Theta(n\log n)$), or any code that returns early on some inputs.\\
+  \textbf{Only 0.5:} the right idea with an example that does not fit --- one whose worst case is not
+  $\Theta(n^2)$ (linear search), or one that is $\Theta(n^2)$ on every input (selection sort).\\
+  \textbf{Watch for} T ``because $\Theta$ is tight'': $\Theta$ here bounds the \emph{worst-case input}, not
+  every input. Wrong verdict, so 0.
+  \emph{Feedback:} ``The $\Theta(n^2)$ describes the worst input only; insertion sort is $\Theta(n)$ on sorted input.''
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\Needspace{20\baselineskip}
+\gsub{A3. Ranking growth rates (6 marks)}
+
+\begin{aboutbox}
+The student sorts 12 functions from slowest-growing to fastest-growing. Functions that grow at the
+same rate must share a row. There are only \textbf{9 different rates}, so a correct answer leaves
+rows 10--12 \textbf{empty}. Three functions are ``disguised'' and are the point of the question:
+$\log(n^2)$ is really $2\log n$; $2^{\log n}$ is really $n$; and $4^{n/2}$ is really $2^n$.
+\end{aboutbox}
+
+\begin{keybox}
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}c l l@{}}
+\toprule
+\textbf{Rank} & \textbf{Function(s)} & \textbf{Why}\\
+\midrule
+1 & $100$ & a constant\\
+2 & $\log n$, \ $\log(n^2)$ & $\log(n^2)=2\log n$\\
+3 & $\sqrt n$ & \\
+4 & $n$, \ $2^{\log n}$ & $2^{\log n}=n$, since $\log$ is base 2\\
+5 & $n\log n$ & \\
+6 & $n^2$ & \\
+7 & $n^3/1000$ & the $1/1000$ is a constant factor\\
+8 & $2^n$, \ $4^{n/2}$ & $4^{n/2}=(2^2)^{n/2}=2^n$\\
+9 & $n!$ & \\
+10--12 & (empty) & \\
+\bottomrule
+\end{tabular}
+\end{keybox}
+
+\begin{procbox}[How to mark it]
+\begin{enumerate}[label=\arabic*.,leftmargin=1.6em]
+  \item \textbf{Start at 6.}
+  \item Count the \textbf{fewest functions you would have to move} (into another row, or into a new row)
+  to turn the student's table into the key. \textbf{Take off 1 per function moved}, to a minimum of 0.
+  A tie that has been split (e.g.\ $n$ and $2^{\log n}$ in different rows) is one move; a wrong tie
+  (two different rates in one row) is one move.
+  \item \textbf{Judge relative order, not rank numbers.} If one early mistake shifts all the rank
+  numbers below it, that costs nothing extra.
+  \item \textbf{Whole list reversed} (fastest first) but otherwise right: $-1$ only. (If a reversed list
+  also has errors, read it bottom-up, count moves as usual, and take off 1 more.)
+  \item \textbf{Gaps} in the rank numbers (e.g.\ rank 3 skipped): $-0.5$ once.
+  \item \added\ A function missing from the table counts as one move. Writing a simplified form next
+  to a function (``$2^{\log n}=n$'') is fine.
+\end{enumerate}
+\end{procbox}
+
+\tlabel{Worked examples}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G G@{}}
+\toprule
+\textbf{The student's table\ldots} & \textbf{Moves} & \textbf{Give}\\
+\midrule
+matches the key exactly & 0 & 6\\
+has all 12 functions on separate rows, in the right order (three ties split) & 3 & 3\\
+puts $2^{\log n}$ with the exponentials (treats it as exponential) & 1 & 5\\
+puts $\log(n^2)$ in its own row between $\log n$ and $\sqrt n$ (reads it as $(\log n)^2$) & 1 & 5\\
+puts $4^{n/2}$ above $2^n$ (treats it as $4^n$) & 1 & 5\\
+puts $n^3/1000$ below $n^2$ (thinks the $1/1000$ makes it small) & 1 & 5\\
+puts $n!$ below $2^n$ & 1 & 5\\
+is perfect but lists the fastest first & --- & 5\\
+is perfect but numbers the ranks 1, 2, 4, 5, \ldots\ (a gap) & --- & 5.5\\
+makes the $2^{\log n}$, $\log(n^2)$ and $n^3/1000$ mistakes above together & 3 & 3\\
+\bottomrule
+\end{tabularx}}
+
+% =====================================================================
+\Needspace{14\baselineskip}
+\gsection{Part C --- Analyzing time and space (15 marks)}
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{C1. Code fragments (12 marks)}
+
+\begin{aboutbox}
+For each of four loop fragments the student gives \textbf{(i)} the running time as a $\Theta$ bound,
+\textbf{(ii)} the sum that justifies it, and \textbf{(iii)} the auxiliary space. Background points 4 and 5
+are all you need. Fragments (b) and (d) are traps: they look like $n\log n$, but they are only $n$,
+because the inner loop is short on most passes.
+\end{aboutbox}
+
+\begin{keybox}
+\centering\small\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l L c c@{}}
+\toprule
+\textbf{Fragment} & \textbf{Inner-loop iterations, summed} & \textbf{Time} & \textbf{Space}\\
+\midrule
+(a) \code{j} runs from \code{i} to $n-1$ & $n+(n-1)+\cdots+1=n(n+1)/2$ & $\Theta(n^2)$ & $\Theta(1)$\\
+(b) \code{i} doubles up to $n$; \code{j < i} & $1+2+4+\cdots+2^k$ with $2^k\le n$, which is $2^{k+1}-1$, between $n$ and $2n$ & $\Theta(n)$ & $\Theta(1)$\\
+(c) \code{j} doubles while \code{j < n} & $n$ outer passes $\times$ $\lceil\log n\rceil$ inner iterations $=n\lceil\log n\rceil$ & $\Theta(n\log n)$ & $\Theta(1)$\\
+(d) \code{i} halves from $n$; \code{j < i} & $n+n/2+n/4+\cdots+1$, between $n$ and $2n$ & $\Theta(n)$ & $\Theta(1)$\\
+\bottomrule
+\end{tabularx}
+\end{keybox}
+
+\textbf{If you want to convince yourself:} these are the actual numbers of times \code{count++} runs
+when $n=1024$ (counted by running the code). Note that (b) and (d) are about $2n$, nowhere near
+$n\log n$.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrrr@{\qquad}l@{}}
+\toprule
+ & (a) & (b) & (c) & (d) & \textit{for comparison}\\
+\midrule
+count for $n=1024$ & 524\,800 & 2\,047 & 10\,240 & 2\,047 & $n^2=1\,048\,576$, \ $n\log n=10\,240$, \ $n=1024$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\tlabel{How to award the marks (3 per fragment)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 & \textbf{Time:} the tight bound in the key. A loose bound is wrong: $\Theta(n\log n)$ for (b) or (d) scores 0 here.\\
+1 & \textbf{Sum:} a correct sum or count, evaluated or bounded to the answer. \textbf{0.5} if it is set up right but evaluated wrong, or the number of outer passes is off. \textbf{0} for ``outer $\times$ inner'' when the inner loop depends on \code{i} --- in (a), (b) and (d) --- because that is exactly how the wrong $n\log n$ appears for (b) and (d). In (c) the inner loop does \emph{not} depend on \code{i}, so ``$n\times\log n$'' is correct there.\\
+1 & \textbf{Space:} $\Theta(1)$, since only \code{i}, \code{j} and the field \code{count} are used. 0 for $\Theta(n)$ ``because \code{count} reaches $n^2$'' or ``because the loop runs $n$ times''.\\
+$-0.5$ once & \textbf{$O$ instead of $\Theta$} with the right function: once for all of C1, not per fragment. \added\ A bare function with no $\Theta$ (``$n^2$'', ``$\sim n^2/2$'') is treated the same way.\\
+\bottomrule
+\end{tabularx}}
+
+\added\ Ignore floors, ceilings and $\pm1$ in the limits of a sum --- they never change a $\Theta$
+answer. ``The number of outer passes is off'' means wrong in kind, such as saying (b)'s outer loop
+runs $n$ times.
+
+\textbf{Sums to accept} (any equivalent form):
+(a) $n+(n-1)+\cdots+1$; \ $\sum_{i=0}^{n-1}(n-i)$; \ $n(n+1)/2$; \ ``about $n^2/2$''.
+(b) $1+2+4+\cdots+n$; \ $\sum 2^t$; \ ``a geometric series, less than $2n$''; \ $2n-1$.
+(c) $n\times\log n$; \ $n\lceil\log n\rceil$; \ $\sum_i \log n$.
+(d) $n+n/2+n/4+\cdots+1$; \ ``less than $2n$''.
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+(b) or (d): ``$\Theta(n\log n)$: the outer loop runs $\log n$ times and the inner loop up to $n$'' & 1 of 3 (space only) & The inner loop runs $1+2+4+\cdots+n<2n$ times in total (a geometric series), so $\Theta(n)$.\\
+(b): the right sum $\sum 2^t$, but ``$=n\log n$'' & 1.5 of 3 (sum 0.5, space 1) & Your sum is right, but a geometric series adds up to less than $2n$.\\
+(a): ``$\Theta(n^2)$ because $n\times n$'' & 2 of 3 (sum 0) & The inner loop runs $n-i$ times, not $n$: show $\sum(n-i)=n(n+1)/2$.\\
+(c): ``$\Theta(n\log n)$: $n$ outer passes $\times$ $\log n$ inner'' & 3 of 3 & ---\\
+space $\Theta(n)$ or $\Theta(n^2)$ & 0 for space & Only \code{i} and \code{j} are stored: $\Theta(1)$ space. Time is not space.\\
+every answer written with $O$ & $-0.5$ once & ``Tightest bound'' means a $\Theta$ bound.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{C2. Predicting running time (3 marks)}
+
+\begin{aboutbox}
+If the running time is proportional to $f(n)$, then
+$T(4000)=2\text{ s}\times f(4000)/f(1000)$. The hint $\log 1000\approx 10$ means $\log 4000\approx 12$
+(because $4000=4\times1000$ and $\log 4=2$).
+\end{aboutbox}
+
+\begin{keybox}
+\centering\small\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+$f(n)$ & \textbf{Working} & \textbf{Answer}\\
+\midrule
+(a) $n\log n$ & $2\times4\times(\log4000/\log1000)\approx 2\times4\times12/10$ & $\approx 9.6$ s\\
+(b) $n^2$ & $2\times(4000/1000)^2=2\times16$ & 32 s\\
+(c) $2^n$ & $2\times2^{4000}/2^{1000}=2\times2^{3000}$ & $2^{3001}$ s, and it never finishes\\
+\bottomrule
+\end{tabular}
+\end{keybox}
+
+\tlabel{How to award the marks (1 each)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 & \textbf{(a)} any value from 9.5 to 9.7 s, or the unsimplified expression. \textbf{0.5} for a right setup with an arithmetic slip. \textbf{0} for 8 s (it ignores the log factor).\\
+1 & \textbf{(b)} 32 s. \textbf{0.5} for a right setup with an arithmetic slip.\\
+0.5 + 0.5 & \textbf{(c)} 0.5 for $2^{3001}$ s ($2\times2^{3000}$ s, or even $2^{3000}$ s, is fine at this size), and 0.5 for saying what it means: about $10^{903}$ s, vastly longer than the age of the universe (about $4\times10^{17}$ s), so the program never finishes. Any wording that says it can never complete in practice earns this half.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+(a) 8 s & 0 & $n\log n$ grows a little faster than $n$: the log factor goes from 10 to 12.\\
+(b) 8 s & 0 & Quadrupling $n$ multiplies $n^2$ by 16.\\
+(c) $2\times2^{4000/1000}=32$ s & 0 & $2^{4000}/2^{1000}=2^{3000}$, not $2^{4}$.\\
+(c) $2^{3001}$ s with no words & 0.5 & Say what it means in practice: it would never finish.\\
+\bottomrule
+\end{tabularx}}
+
+% =====================================================================
+\Needspace{14\baselineskip}
+\gsection{Part D --- Singly linked lists (18 marks)}
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{D1. Tracing references (6 marks)}
+
+\begin{aboutbox}
+Seven lines of code rearrange the list \code{head} $\to$ 10 $\to$ 20 $\to$ 30 $\to$ 40 $\to\nul$.
+You do not need to trace it yourself --- the trace below was checked by running the code --- but read
+it once so you can recognise where students go wrong. Nodes are named by the value they hold.
+\end{aboutbox}
+
+\begin{keybox}[Correct answer: line-by-line trace]
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}r l L l@{}}
+\toprule
+& \textbf{Line} & \textbf{Effect} & \textbf{List from \code{head}}\\
+\midrule
+1 & \code{Node p = head.next;} & \code{p} $\to$ 20 & 10 20 30 40\\
+2 & \code{Node q = p.next;} & \code{q} $\to$ 30 & 10 20 30 40\\
+3 & \code{p.next = q.next;} & 20 now points to 40, skipping 30 & 10 20 40\\
+4 & \code{q.next = head;} & 30 now points to 10 & 10 20 40\\
+5 & \code{head = q;} & \code{head} $\to$ 30 & 30 10 20 40\\
+6 & \code{p = new Node(25, p.next);} & \code{p.next} is 40 (changed in line 3), so 25 $\to$ 40; \code{p} $\to$ 25 & 30 10 20 40\\
+7 & \code{head.next.next.next = p;} & \code{head.next.next} is 20, so 20 now points to 25 & 30 10 20 25 40\\
+\bottomrule
+\end{tabularx}
+\end{keybox}
+
+\begin{keybox}[Correct answer: parts (a)--(d)]
+\textbf{(a)} The final list:
+\begin{center}
+\begin{tikzpicture}
+  \node[tag] (hd) at (-1.5,0) {head};
+  \snode{a}{30}{0,0}   \snode{b}{10}{2.3,0}  \snode{c}{20}{4.6,0}
+  \snode{d}{25}{6.9,0} \snode{e}{40}{9.2,0}
+  \draw[ptr] (hd.east) -- (a.west);
+  \sptr{a}{b} \sptr{b}{c} \sptr{c}{d} \sptr{d}{e} \snull{e}
+  \node[note, above=1mm of d] {new node};
+\end{tikzpicture}
+\end{center}
+\textbf{(b)} \code{p} refers to the new node 25; \code{q} refers to node 30, which is now the first node.\\
+\textbf{(c)} \code{30 10 20 25 40}\\
+\textbf{(d)} No: all five nodes lie on the path from \code{head}, so none is unreachable.
+\end{keybox}
+
+\tlabel{How to award the marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+3 & \textbf{(a)} Start at 3 and check these six references in the student's drawing:
+\code{head}$\to$30, \ 30$\to$10, \ 10$\to$20, \ 20$\to$25, \ 25$\to$40, \ 40$\to\nul$.
+Take off \textbf{1} for each of the first five that is wrong or missing, and \textbf{0.5} if the final
+$\nul$ is missing. Minimum 0.\\
+1 & \textbf{(b)} 0.5 for \code{p} $\to$ 25 (the new node) and 0.5 for \code{q} $\to$ 30.\\
+1 & \textbf{(c)} \code{30 10 20 25 40}, in that order (any separators).\\
+1 & \textbf{(d)} ``No'' with a reason (every node is reachable from \code{head}). ``No'' without a reason: 0.5.\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Follow-through:} mark (b)--(d) against the student's \emph{own} drawing in (a). If their (c)
+correctly reads out their own (wrong) list, (c) gets full marks; the same goes for (b) and (d).
+Charge each mistake once.
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+(a) 25 points to 30 instead of 40 (used \code{p.next} as it was before line 3) & 2 of 3 \ (1.5 if node 40 and its $\nul$ are left out) & Line 3 already changed 20's next to 40, so \code{new Node(25, p.next)} points to 40.\\
+(a) treats \code{head.next.next.next} as the fourth node itself (e.g.\ replaces 40 with 25) & $-1$ per wrong link & \code{head.next.next.next} is the \code{next} field of the third node (20); it does not replace the fourth node.\\
+(b) \code{p} $\to$ 20 & 0.5 of 1 & Line 6 makes \code{p} refer to the new node.\\
+(d) ``Yes, node 10 is lost because \code{head} moved'' (when their own drawing still shows 30 $\to$ 10) & 0 & 10 is still reachable through 30 $\to$ 10.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{16\baselineskip}
+\gsub{D2. Cost of list operations (5 marks)}
+
+\begin{aboutbox}
+A ``head only'' list can reach just the first node directly; ``head + tail'' can also reach the last
+node directly. Nodes link only forwards (no \code{prev}). The trap is the last row: even with a tail
+reference, removing the last node is slow, because \code{tail} must then move back one node, and
+there is no backward link to follow.
+\end{aboutbox}
+
+\begin{keybox}
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Operation} & \textbf{Head only} & \textbf{Head + tail}\\
+\midrule
+Insert at front & $\Theta(1)$ & $\Theta(1)$\\
+Insert at back & $\Theta(n)$ & $\Theta(1)$\\
+Remove from front & $\Theta(1)$ & $\Theta(1)$\\
+Remove from back & $\Theta(n)$ & $\Theta(n)$\\
+\bottomrule
+\end{tabular}\par\smallskip
+\raggedright \textbf{(b)} Once the last node is gone, \code{tail} must move to the second-to-last node, and with
+no \code{prev} references the only way to find it is to walk from \code{head}.
+\end{keybox}
+
+\tlabel{How to award the marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+4 & \textbf{(a)} 0.5 per cell, so each row scores 0, 0.5 or 1. $O$ instead of $\Theta$ with the right function: $-0.5$ once for the whole table.\\
+1 & \textbf{(b)} The reason: \code{tail} must move to the second-to-last node, which can only be found by walking from \code{head} (no \code{prev} references). \textbf{0.5} for ``you must traverse the list'' without saying why. \textbf{0} if the table says $\Theta(1)$.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+Remove from back, head + tail: $\Theta(1)$ (the most common error) & $-0.5$ in (a), and 0 for (b) & With only \code{next} links, finding the new last node needs a walk from \code{head}: $\Theta(n)$.\\
+Insert at back, head only: $\Theta(1)$ & $-0.5$ & Without a tail reference you must walk to the end.\\
+Insert or remove at front: $\Theta(n)$ & $-0.5$ per cell & Changing the head is a fixed number of steps.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{14\baselineskip}
+\gsub{D3. Reversing a list (7 marks)}
+
+\begin{aboutbox}
+(a) asks for the standard in-place reversal: walk down the list once, flipping each \code{next}
+arrow to point backwards. (b) asks why the recursive version needs more memory (Background point 5).
+(c) asks why one line of the recursive version works.
+\end{aboutbox}
+
+\begin{codekey}[Correct answer: (a), one correct version]
+\begin{lstlisting}
+static Node reverse(Node head) {
+    Node prev = null, curr = head;
+    while (curr != null) {
+        Node next = curr.next;   // save the rest of the list
+        curr.next = prev;        // reverse one link
+        prev = curr;
+        curr = next;
+    }
+    return prev;                 // null for an empty list
+}
+\end{lstlisting}
+\end{codekey}
+
+\begin{procbox}[How to check (a): three hand-trace tests]
+\begin{enumerate}[label=\textbf{Test \arabic*.},leftmargin=4.2em]
+  \item \textbf{Empty list} (\code{head} is \code{null}): must return \code{null} without crashing.
+  \item \textbf{One node} [5]: must return that same node, and its \code{next} must be $\nul$.
+  \item \textbf{Three nodes} 1 $\to$ 2 $\to$ 3 $\to\nul$: must return node 3, and the list must read
+  3 $\to$ 2 $\to$ 1 $\to\nul$. Check that node 1's \code{next} is $\nul$ --- if node 1 still points
+  to 2, the list has a cycle.
+\end{enumerate}
+\textbf{Red flags to look for first:} \code{new Node} anywhere (not in place); assignments to
+\code{.data} or an array of values (copies values); a call to \code{reverse} inside \code{reverse}
+(recursive); a \code{Stack}, \code{ArrayList} or array of nodes (extra space); a loop inside the loop
+(probably $\Theta(n^2)$).
+\end{procbox}
+
+\begin{procfixed}[What the model answer does on Test 3 (each pass flips one arrow)]
+\begin{center}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+& \code{next} saved & arrow flipped & \code{prev} after & \code{curr} after\\
+\midrule
+start & --- & --- & $\nul$ & 1\\
+pass 1 & 2 & 1 $\to\nul$ & 1 & 2\\
+pass 2 & 3 & 2 $\to$ 1 & 2 & 3\\
+pass 3 & $\nul$ & 3 $\to$ 2 & 3 & $\nul$ \ (loop stops)\\
+\bottomrule
+\end{tabular}
+\end{center}
+It returns \code{prev}, which is node 3: the list is now 3 $\to$ 2 $\to$ 1 $\to\nul$.
+\end{procfixed}
+
+\tlabel{How to award (a), 4 marks: pick the first row that fits}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+4 & is correct; relinks the nodes in place in one pass with $\Theta(1)$ extra space; handles empty and one-node lists (passes all three tests).\\
+3 & has one bug with a one-line fix: returns \code{head} or \code{curr} instead of \code{prev}; the old head keeps its \code{next} (a cycle); crashes on an empty list; or one link is left unreversed.\\
+2 & has the three-pointer idea with two or more such bugs, or overwrites \code{curr.next} before saving it (the rest of the list is lost). \textbf{Also 2:} correct but recursive, or storing nodes in a collection ($\Theta(n)$ space), or walking to the end each time ($\Theta(n^2)$ time).\\
+1 & is not in place (copies values or builds new nodes), or is a relinking attempt that shows understanding but has no working loop.\\
+0 & is blank or unrelated.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers for (a) and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+ends with \code{return head;} (or \code{return curr;}) & 3 & The new head is \code{prev}, the old last node.\\
+starts with \code{prev = head; curr = head.next;} and never sets the old head's \code{next} to \code{null} & 3 & The old head still points to the second node, so the list has a cycle.\\
+starts with \code{head.next} with no null check (crashes on an empty list) & 3 & This crashes when \code{head} is \code{null}.\\
+sets \code{curr.next = prev;} before saving \code{curr.next} & 2 & Save \code{curr.next} first, or the rest of the list is lost.\\
+a correct recursive version & 2 & Recursion uses $\Theta(n)$ stack space; $\Theta(1)$ was required.\\
+pushes the nodes onto a \code{Stack} or into an \code{ArrayList}, then relinks & 2 & $\Theta(n)$ extra space, and no collection classes are allowed.\\
+copies the values into an array and writes them back, or builds a new list with \code{new Node} & 1 & Reverse by relinking the existing nodes, not by copying.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{keybox}[Correct answer: (b) and (c)]
+\textbf{(b)} $\Theta(n)$. Each call stays on the call stack until the call on the rest of the list
+returns, so $n$ frames are live at once, and the stack counts as space; the loop in (a) reuses a fixed
+set of variables.\\[3pt]
+\textbf{(c)} \code{head.next} still refers to the node that originally followed \code{head}. The
+recursive call reversed the rest, so that node is now the \emph{last} node of the reversed rest.
+Setting its \code{next} to \code{head} appends \code{head} at the end, and \code{head.next = null}
+makes \code{head} the new tail.
+\end{keybox}
+
+\tlabel{How to award (b) and (c)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 + 1 & \textbf{(b)} 1 for $\Theta(n)$; 1 for the reason (the call stack holds $n$ frames at once). ``$\Theta(1)$, because no new nodes are created'' scores \textbf{0} in total. $\Theta(n)$ with a wrong reason (for example ``it builds a new list'') scores \textbf{1}.\\
+0.5 + 0.5 & \textbf{(c)} 0.5 for \emph{which node}: the node that originally followed \code{head}, now the last node of the reversed rest. 0.5 for \emph{why it is the right place}: it appends \code{head} at the end of the reversed rest. Only one of the two pieces: 0.5.\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Watch for} in (c): ``\code{head.next} is \code{rest}''. \code{rest} is the \emph{first} node of the
+reversed rest (the old last node), not \code{head.next}. \emph{Feedback:} ``\code{head.next} is the node
+that came after \code{head} originally; after the recursive call it is the tail of the reversed rest.''
+
+% =====================================================================
+\Needspace{14\baselineskip}
+\gsection{Part E --- Doubly linked lists (18 marks)}
+
+In the pictures, each node is drawn as [\,prev\,|\,data\,|\,next\,]. Upper arrows are \code{next}
+references and lower arrows are \code{prev} references, as in the handout; grey cells are the
+sentinels' unused data fields.
+
+% ---------------------------------------------------------------------
+\Needspace{12\baselineskip}
+\gsub{E1. Sentinels (4 marks)}
+
+\begin{aboutbox}
+\code{header} and \code{trailer} are always-present dummy nodes (Background point 8). In (a) and
+(b) the student must show \emph{every} \code{prev} and \code{next} field, including the two outer
+ones (\code{header.prev} and \code{trailer.next}), which are \code{null}.
+\end{aboutbox}
+
+\begin{keybox}
+\textbf{(a)} Four references: \code{header.prev} $=\nul$, \code{header.next} $=$ \code{trailer},
+\code{trailer.prev} $=$ \code{header}, \code{trailer.next} $=\nul$.
+\begin{center}
+\begin{tikzpicture}
+  \dsent{h}{header}{0,0} \dsent{t}{trailer}{3.2,0}
+  \dnullp{h} \nptr{h}{t} \pptr{t}{h} \dnulln{t}
+\end{tikzpicture}
+\end{center}
+\textbf{(b)} Ten references: \code{header.prev} $=\nul$; \code{header.next} $=$ A; A.prev $=$ \code{header};
+A.next $=$ B; B.prev $=$ A; B.next $=$ C; C.prev $=$ B; C.next $=$ \code{trailer};
+\code{trailer.prev} $=$ C; \code{trailer.next} $=\nul$.
+\begin{center}
+\begin{tikzpicture}
+  \dsent{h}{header}{0,0} \dnode{x}{A}{3,0} \dnode{y}{B}{6,0} \dnode{z}{C}{9,0}
+  \dsent{t}{trailer}{12,0}
+  \dnullp{h}
+  \nptr{h}{x} \nptr{x}{y} \nptr{y}{z} \nptr{z}{t}
+  \pptr{x}{h} \pptr{y}{x} \pptr{z}{y} \pptr{t}{z}
+  \dnulln{t}
+\end{tikzpicture}
+\end{center}
+\textbf{(c)} Two different advantages, each tied to a named operation --- see the accept list below.
+\end{keybox}
+
+\tlabel{How to award the marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 & \textbf{(a)} all four references right. \textbf{0.5} if one is wrong or missing; \textbf{0} if two or more. (A missing $\nul$ counts as missing.)\\
+1 & \textbf{(b)} all ten references right. \textbf{0.5} if one or two are wrong or missing; \textbf{0} if more, or if the \code{prev} links are missing.\\
+1 + 1 & \textbf{(c)} 1 per distinct advantage tied to a named operation.\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{(c) accept, for example:}
+\begin{itemize}
+  \item inserting into an empty list, or at either end, needs no special case and no head/tail update
+  (\code{insertAfter(header, x)} works even on an empty list);
+  \item removing the first, last or only node uses the same two lines as any other removal, with no
+  null checks;
+  \item the \code{header} and \code{trailer} references never change, so no method reassigns them
+  (and \code{isEmpty()} is just \code{header.next == trailer}).
+\end{itemize}
+\textbf{(c) partial:} 0.5 for a valid advantage that names no operation (``simpler code''); 1.5 in
+total for two halves of one point (no special case when inserting at the front, and again at the back).\\
+\textbf{(c) scores 0} for ``faster'' or ``saves memory'' (sentinels change no running time and cost
+two extra nodes), or for $\Theta(1)$ access to the last element, which a tail reference already gives.
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+(a) \code{header} $\rightleftarrows$ \code{trailer} drawn, but the two outer nulls not shown & 0 & Show all four fields; \code{header.prev} and \code{trailer.next} are $\nul$.\\
+(b) A.prev $=\nul$ and C.next $=\nul$ (sentinels ignored) & 0.5 & A.prev is \code{header} and C.next is \code{trailer}.\\
+(b) only \code{next} arrows drawn & 0 & Every node also needs its \code{prev} reference.\\
+(c) ``sentinels make the list faster'' & 0 for that advantage & Sentinels do not change any running time.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{14\baselineskip}
+\gsub{E2. $\Theta(1)$ insertion and removal (8 marks)}
+
+\begin{aboutbox}
+Three short methods. Check each one by tracing it on the small lists in the blue boxes.
+In (a) the \emph{order} of the lines matters: if \code{p.next} is overwritten before the old successor
+has been used, the link to it is lost (this is the E3 bug).
+\end{aboutbox}
+
+\begin{codekey}[Correct answer: (a), 4 marks]
+\begin{lstlisting}
+void insertAfter(DNode p, int x) {
+    DNode q = new DNode(x, p, p.next);   // q.prev = p, q.next = old successor
+    p.next.prev = q;                     // must run before p.next changes
+    p.next = q;
+}
+\end{lstlisting}
+The four references that must be right when the method ends: \textbf{new.prev $=$ \code{p}};
+\textbf{new.next $=$ \code{p}'s old successor}; \textbf{successor.prev $=$ new}; \textbf{\code{p.next} $=$ new}.
+Also correct: saving the successor first (\code{DNode s = p.next;}), after which any order works;
+or setting \code{q.next} first and then writing \code{q.next.prev = q}.
+\end{codekey}
+
+\begin{procbox}[How to check (a)]
+\textbf{Test 1:} list \code{header} $\rightleftarrows$ 4 $\rightleftarrows$ \code{trailer}; call
+\code{insertAfter(}node 4\code{, 7)}. Afterwards: 4.next $=$ 7, \ 7.prev $=$ 4, \ 7.next $=$ \code{trailer},
+\ \code{trailer.prev} $=$ 7.\\
+\textbf{Test 2:} empty list; call \code{insertAfter(header, 9)}. Afterwards: \code{header.next} $=$ 9,
+\ 9.prev $=$ \code{header}, \ 9.next $=$ \code{trailer}, \ \code{trailer.prev} $=$ 9.\\
+Count how many of the four references end up right in Test 1.
+\end{procbox}
+
+\tlabel{How to award (a)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 each & reference that is correct when the method ends (four in total).\\
+1 of 4 & the code overwrites \code{p.next} before using the old successor (the E3 bug): only \code{p.next} ends right.\\
+at most 2 & the code walks the list (a loop), so it is not $\Theta(1)$.\\
+no change & a null check: none is needed, since \code{p} is never \code{trailer}, but a harmless one costs nothing.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{codekey}[Correct answer: (b), 3 marks]
+\begin{lstlisting}
+int remove(DNode p) {
+    p.prev.next = p.next;
+    p.next.prev = p.prev;
+    return p.data;
+}
+\end{lstlisting}
+\end{codekey}
+
+\begin{procbox}[How to check (b)]
+List \code{header} $\rightleftarrows$ 1 $\rightleftarrows$ 2 $\rightleftarrows$ 3 $\rightleftarrows$ \code{trailer};
+call \code{remove(}node 2\code{)}. It must return 2, and afterwards 1.next $=$ 3 and 3.prev $=$ 1.
+\end{procbox}
+
+\tlabel{How to award (b)}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 & \code{p.prev.next = p.next} (the predecessor skips over \code{p}).\\
+1 & \code{p.next.prev = p.prev} (the successor points back past \code{p}).\\
+1 & returns \code{p.data}, the value the node held.\\
+--- & Setting \code{p.prev} and \code{p.next} to \code{null} \emph{afterwards} is optional. Doing it \emph{before} the relinks breaks those links (lose those marks). Searching for \code{p} from \code{header}: at most 1.5.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{codekey}[Correct answer: (c), 1 mark]
+\begin{lstlisting}
+void pushFront(int x) { insertAfter(header, x); }
+void pushBack(int x)  { insertAfter(trailer.prev, x); }
+\end{lstlisting}
+\end{codekey}
+
+\tlabel{How to award (c): 0.5 each}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+\code{pushBack}: \code{insertAfter(trailer, x)} & 0 for that half & \code{p} must never be \code{trailer}; insert after \code{trailer.prev}.\\
+\code{pushFront}: \code{insertAfter(header.next, x)} & 0 for that half & That puts \code{x} second; insert after \code{header}.\\
+writes the links out by hand instead of calling \code{insertAfter} & 0 for that half & The question asks you to use only \code{insertAfter}.\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------------
+\Needspace{14\baselineskip}
+\gsub{E3. Find the bug (6 marks)}
+
+\begin{aboutbox}
+Line 1 sets \code{p.next} too early and destroys node 4's only reference to \code{trailer}.
+Lines 3 and 4 then read \code{p.next} expecting \code{trailer}, but get the new node instead:
+line 3 points the new node at itself, and line 4 rewrites the new node's own \code{prev}. Nothing
+ever touches \code{trailer}. The list before the call:
+\begin{center}
+\begin{tikzpicture}
+  \dsent{h}{header}{0,0} \dnode{f}{4}{3,0} \dsent{t}{trailer}{6,0}
+  \dnullp{h} \nptr{h}{f} \nptr{f}{t} \pptr{f}{h} \pptr{t}{f} \dnulln{t}
+\end{tikzpicture}
+\end{center}
+\end{aboutbox}
+
+\begin{codekey}[Correct answer: line-by-line trace]
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}l l L@{}}
+\toprule
+\textbf{Line} & \textbf{Statement} & \textbf{Effect} (\code{p} $=$ node 4, \code{q} $=$ new node 7)\\
+\midrule
+--- & \code{DNode q = new DNode(7);} & 7.prev $=\nul$, \ 7.next $=\nul$\\
+1 & \code{p.next = q;} & 4.next $\to$ 7 (node 4 no longer refers to \code{trailer})\\
+2 & \code{q.prev = p;} & 7.prev $\to$ 4 (correct for now, but overwritten by line 4)\\
+3 & \code{q.next = p.next;} & \code{p.next} is now 7 itself, so 7.next $\to$ 7\\
+4 & \code{p.next.prev = q;} & \code{p.next} is 7, so 7.prev $\to$ 7\\
+\bottomrule
+\end{tabularx}
+\end{codekey}
+
+\begin{codekey}[Correct answer: (a), the structure after the call]
+\begin{center}
+\begin{tikzpicture}
+  \dsent{h}{header}{0,0} \dnode{f}{4}{3,0} \dnode{s}{7}{6,0} \dsent{t}{trailer}{9.6,0}
+  \dnullp{h} \nptr{h}{f} \pptr{f}{h} \nptr{f}{s} \dnulln{t}
+  \fill ($(sn.center)+(0,1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(sn.center)+(0,1.4mm)$) .. controls +(0.7,1.3) and +(0.2,1.1) .. (s.north);
+  \node[note, anchor=east] at ($(s.north)+(-0.3,0.75)$) {7.next = 7};
+  \fill ($(sp.center)+(0,-1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(sp.center)+(0,-1.4mm)$) .. controls +(-0.7,-1.3) and +(-0.2,-1.1) .. (s.south);
+  \node[note, anchor=west] at ($(s.south)+(0.3,-0.75)$) {7.prev = 7};
+  \fill ($(tp.center)+(0,-1.4mm)$) circle (1.2pt);
+  \draw[ptr] ($(tp.center)+(0,-1.4mm)$) .. controls +(0,-2.2) and +(0,-2.2) .. (fn.south);
+  \node[note, anchor=west] at ($(tp.south)+(0.2,-0.8)$) {trailer.prev = 4};
+\end{tikzpicture}
+\end{center}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Node} & \textbf{prev} & \textbf{next}\\
+\midrule
+4 & \code{header} & 7\\
+7 (new) & 7 (itself) & 7 (itself)\\
+\code{trailer} & 4 (unchanged) & $\nul$\\
+\bottomrule
+\end{tabular}
+\end{codekey}
+
+\begin{codekey}[Correct answer: (b) and (c)]
+\textbf{(b) Forwards} from \code{header}: prints 4, then 7 forever --- an infinite loop that never
+reaches \code{trailer}. \textbf{Backwards} from \code{trailer}: prints only 4 and stops at \code{header},
+so the 7 seems never to have been inserted.
+
+\textbf{(c)} Any order that runs line 1 \emph{after} lines 3 and 4 is correct (8 of the 24 possible
+orders work, and these are exactly them). For example:
+\begin{lstlisting}
+void insertAfter(DNode p, int x) {
+    DNode q = new DNode(x);
+    q.prev = p;          // line 2
+    q.next = p.next;     // line 3
+    p.next.prev = q;     // line 4
+    p.next = q;          // line 1, moved last
+}
+\end{lstlisting}
+Also accept saving the successor first (\code{DNode succ = p.next;}), or the E2 (a) version.
+\end{codekey}
+
+\tlabel{How to award the marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+2 & \textbf{(a)} 0.5 each for: node 4's pair (prev $=$ \code{header}, next $=$ 7); the new node's prev ($=$ itself); the new node's next ($=$ itself); \code{trailer}'s pair (prev $=$ 4, next $=\nul$).\\
+2 & \textbf{(b)} 1 per direction: what is printed \emph{and} what happens. Follow through from the student's own drawing in (a): if their answer correctly follows their drawing, give full marks. 0.5 for the right behaviour with the wrong values.\\
+2 & \textbf{(c)} Trace their fix on the E2 Test 1 list. 2 if all four references end correct, 1 if three, 0 otherwise.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+(a) new node's prev $=$ 4 (missed that line 4 overwrites it) & $-0.5$ & In line 4, \code{p.next} is the new node, so it sets \code{q.prev = q}.\\
+(a) new node's next $=$ \code{trailer} & $-0.5$ & By line 3, \code{p.next} is already \code{q}.\\
+(a) \code{trailer.prev} $=$ 7 & $-0.5$ & Nothing in the buggy code touches \code{trailer}.\\
+(c) moves line 1 between lines 3 and 4 (order 2, 3, 1, 4) & 0 & Line 4 still runs after line 1, so \code{q.prev} becomes \code{q} and \code{trailer.prev} is never set.\\
+\bottomrule
+\end{tabularx}}
+
+% =====================================================================
+\Needspace{14\baselineskip}
+\gsection{Part G --- Queues (6 marks)}
+
+\Needspace{12\baselineskip}
+\gsub{G1. A linked queue (6 marks)}
+
+\begin{aboutbox}
+A queue is first-in, first-out. With a singly linked list and a tail reference, three operations are
+cheap: adding at the head, adding at the tail, and removing at the head. Removing at the tail is not
+(see D2). So the head must be the front, where \code{dequeue} happens. Part (b) is mostly about the
+two edge cases: the empty queue and the last element.
+\end{aboutbox}
+
+\begin{keybox}[Correct answer: (a)]
+The head is the front: \code{dequeue} at the head, \code{enqueue} at the tail. The other way round,
+\code{dequeue} would remove the tail node, which needs the node before it --- a $\Theta(n)$ walk in a
+singly linked list.
+\end{keybox}
+
+\tlabel{How to award (a), 1 mark}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+0.5 & says the head is the front (dequeue at the head, enqueue at the tail).\\
+0.5 & explains that with the other choice, dequeue would remove the tail, which needs the node before it: a $\Theta(n)$ walk.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{codekey}[Correct answer: (b), one correct version]
+\begin{lstlisting}
+public void enqueue(int x) {
+    Node n = new Node(x);
+    if (isEmpty()) head = n;          // empty: n is both head and tail
+    else tail.next = n;
+    tail = n;
+}
+
+public int dequeue() {
+    if (isEmpty()) throw new NoSuchElementException();
+    int value = head.data;
+    head = head.next;
+    if (head == null) tail = null;    // removed the last element
+    return value;
+}
+\end{lstlisting}
+\end{codekey}
+
+\begin{procbox}[How to check (b): run this sequence by hand]
+\begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=1pt]
+  \item New queue; \code{dequeue()} $\Rightarrow$ must throw \code{NoSuchElementException}. \hfill (check 3)
+  \item \code{enqueue(1)} $\Rightarrow$ \code{head} and \code{tail} both refer to node 1. \hfill (check 2)
+  \item \code{enqueue(2)} $\Rightarrow$ node 1's \code{next} is node 2, and \code{tail} is node 2. \hfill (check 1)
+  \item \code{dequeue()} $\Rightarrow$ returns 1, and \code{head} is node 2. \hfill (check 4)
+  \item \code{dequeue()} $\Rightarrow$ returns 2, and now \code{head} \emph{and} \code{tail} are \code{null}. \hfill (check 5)
+  \item \code{enqueue(9)}, then \code{dequeue()} $\Rightarrow$ returns 9 (the queue still works after emptying).
+\end{enumerate}
+\end{procbox}
+
+\tlabel{How to award (b), 5 marks}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}G L@{}}
+\awardhead
+1 & \textbf{Check 1:} \code{enqueue} on a non-empty queue: \code{tail.next =} new node, then \code{tail =} new node.\\
+1 & \textbf{Check 2:} \code{enqueue} on an empty queue: \code{head} and \code{tail} both set to the new node.\\
+1 & \textbf{Check 3:} \code{dequeue} on an empty queue throws \code{NoSuchElementException} before touching \code{head.data}.\\
+1 & \textbf{Check 4:} \code{dequeue} returns the front value and advances \code{head}.\\
+1 & \textbf{Check 5:} dequeuing the last element sets \code{tail} back to \code{null}.\\
+\midrule
+$-0.5$ / $-1$ & \textbf{Stale tail} (check 5 missing): if \code{enqueue} tests \code{head == null} (or \code{isEmpty()}), the queue still works and only a dead node stays reachable: $-0.5$, not $-1$. If \code{enqueue} tests \code{tail == null} instead, the next enqueued value is lost: $-1$.\\
+0.5 of check 3 & \textbf{Exception type:} deliberately throwing a different exception. An accidental \code{NullPointerException} (or returning a value such as $-1$) earns 0 for check 3.\\
+at most 2.5 & \textbf{Wrong end} (\code{dequeue} walks to the tail). A queue built on a library collection instead of \code{Node}s: 0 for (b). A size field is optional.\\
+\bottomrule
+\end{tabularx}}
+
+\tlabel{Common answers and what to give}
+{\small\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}L G L@{}}
+\commonhead
+\code{tail = n; tail.next = n;} (wrong order) & 0 for check 1 & Link the new node after the old tail \emph{before} moving \code{tail}.\\
+\code{enqueue} never handles the empty queue (\code{tail.next} on \code{null}) & 0 for check 2 & On an empty queue, \code{tail} is \code{null}: set \code{head} and \code{tail} to the new node.\\
+\code{head = head.next;} then \code{return head.data;} & 0 for check 4 & Save the front value before advancing \code{head}.\\
+no \code{tail = null} when the last element is removed & see ``stale tail'' & When the last element leaves, \code{tail} must become \code{null} too.\\
+\bottomrule
+\end{tabularx}}
+
+% =====================================================================
+\clearpage
+\gsection{Appendix: Mark sheet}
+Print one per submission, or copy the totals into the course spreadsheet.\\[4pt]
+Student name: \rule{6.2cm}{0.4pt} \hfill Student ID: \rule{4.2cm}{0.4pt}\\[8pt]
+Marker: \rule{6.9cm}{0.4pt} \hfill Date: \rule{4.2cm}{0.4pt}
+
+\newcommand{\blank}{\rule{0.9cm}{0.4pt}}
+\newcommand{\deduct}[1]{\quad{\footnotesize #1: $O$ instead of $\Theta$ ($-0.5$ once)}}
+\renewcommand{\arraystretch}{1.15}
+\noindent
+\begin{minipage}[t]{0.485\linewidth}
+\small
+\textbf{Part A (24)}\\[2pt]
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Item & Max & Score\\
+\midrule
+A1 (a) & 2 & \blank\\
+A1 (b) & 2 & \blank\\
+A1 (c) & 2 & \blank\\
+A2 (a) & 1.5 & \blank\\
+A2 (b) & 1.5 & \blank\\
+A2 (c) & 1.5 & \blank\\
+A2 (d) & 1.5 & \blank\\
+A2 (e) & 1.5 & \blank\\
+A2 (f) & 1.5 & \blank\\
+A2 (g) & 1.5 & \blank\\
+A2 (h) & 1.5 & \blank\\
+A3 & 6 & \blank\\
+\midrule
+\textbf{Part A total} & \textbf{24} & \blank\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\textbf{Part C (15)}\\[2pt]
+\begin{tabular}{@{}l c c c r l@{}}
+\toprule
+Item & Time & Sum & Space & Max & Score\\
+\midrule
+C1 (a) & \blank & \blank & \blank & 3 & \blank\\
+C1 (b) & \blank & \blank & \blank & 3 & \blank\\
+C1 (c) & \blank & \blank & \blank & 3 & \blank\\
+C1 (d) & \blank & \blank & \blank & 3 & \blank\\
+\multicolumn{5}{@{}l}{\deduct{C1}} & \blank\\
+C2 (a) & & & & 1 & \blank\\
+C2 (b) & & & & 1 & \blank\\
+C2 (c) & & & & 1 & \blank\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Part C total}} & \textbf{15} & \blank\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\textbf{Part G (6)}\\[2pt]
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Item & Max & Score\\
+\midrule
+G1 (a) & 1 & \blank\\
+G1 (b) & 5 & \blank\\
+\midrule
+\textbf{Part G total} & \textbf{6} & \blank\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\small
+\textbf{Part D (18)}\\[2pt]
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Item & Max & Score\\
+\midrule
+D1 (a) & 3 & \blank\\
+D1 (b) & 1 & \blank\\
+D1 (c) & 1 & \blank\\
+D1 (d) & 1 & \blank\\
+D2 (a) & 4 & \blank\\
+D2 (b) & 1 & \blank\\
+\multicolumn{2}{@{}l}{\deduct{D2}} & \blank\\
+D3 (a) & 4 & \blank\\
+D3 (b) & 2 & \blank\\
+D3 (c) & 1 & \blank\\
+\midrule
+\textbf{Part D total} & \textbf{18} & \blank\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\textbf{Part E (18)}\\[2pt]
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Item & Max & Score\\
+\midrule
+E1 (a) & 1 & \blank\\
+E1 (b) & 1 & \blank\\
+E1 (c) & 2 & \blank\\
+E2 (a) & 4 & \blank\\
+E2 (b) & 3 & \blank\\
+E2 (c) & 1 & \blank\\
+E3 (a) & 2 & \blank\\
+E3 (b) & 2 & \blank\\
+E3 (c) & 2 & \blank\\
+\midrule
+\textbf{Part E total} & \textbf{18} & \blank\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{@{}l r l@{}}
+\toprule
+\textbf{TOTAL (A + C + D + E + G)} & \textbf{81} & \blank\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\vspace{12pt}
+\textbf{Flags for the instructor} (question and reason):\\[6pt]
+\rule{\linewidth}{0.4pt}\\[10pt]
+\rule{\linewidth}{0.4pt}
+
+\end{document}
